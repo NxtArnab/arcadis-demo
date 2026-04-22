@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcadis | Engagement Report</title>
+<style>
+  :root {
+    --orange: #E8460A; --orange-dark: #CF3D08;
+    --surface: #F7F8FC; --surface-2: #FFFFFF;
+    --border: #E2E6EF; --text: #1A1A2E; --text-2: #6B7280; --text-3: #9CA3AF;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+    --r: 10px; --r-sm: 6px;
+    --green: #16A34A; --green-bg: #F0FDF4; --green-border: #BBF7D0;
+    --amber: #D97706; --amber-bg: #FFFBEB; --amber-border: #FDE68A;
+    --red: #DC2626; --red-bg: #FEF2F2; --red-border: #FECACA;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+  /* ── Header ── */
+  .header { background: #fff; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+  .header-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 16px; }
+  .logo img { height: 32px; width: auto; }
+  .logo-divider { width: 1px; height: 28px; background: var(--border); }
+  .logo-title { color: var(--text-2); font-size: 14px; }
+  .header-meta { font-size: 12px; color: var(--text-3); text-align: right; line-height: 1.7; }
+  .header-meta strong { color: var(--text-2); }
+
+  /* ── Layout ── */
+  .page-wrap { max-width: 1280px; margin: 0 auto; padding: 28px 24px 80px; }
+
+  .page-title-bar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+  .page-title span { color: var(--orange); }
+  .page-subtitle { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  /* ── Buttons ── */
+  .btn { font-family: Arial, sans-serif; font-size: 14px; font-weight: 700; padding: 10px 20px; border-radius: var(--r-sm); cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--orange); color: #fff; }
+  .btn-primary:hover { background: var(--orange-dark); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-weight: 400; }
+  .btn-secondary:hover { background: var(--surface); }
+
+  /* ── Filter bar ── */
+  .filter-bar { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 20px; margin-bottom: 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); white-space: nowrap; }
+  .form-select { font-family: Arial, sans-serif; font-size: 13px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); outline: none; cursor: pointer; transition: border-color 0.15s; }
+  .form-select:focus { border-color: var(--orange); background: #fff; }
+  .filter-sep { width: 1px; height: 22px; background: var(--border); }
+
+  /* ── Alerts ── */
+  .alert { border-radius: var(--r-sm); padding: 12px 16px; font-size: 13px; margin-bottom: 16px; border: 1px solid; display: none; }
+  .alert-error   { background: var(--red-bg);   border-color: var(--red-border);   color: var(--red); }
+  .alert-warning { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+  .alert strong { font-weight: 700; }
+
+  /* ── KPI row ── */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi-card { background: var(--surface-2); border: 1px solid var(--border); border-top: 4px solid var(--orange); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow-sm); }
+  .kpi-card.red   { border-top-color: var(--red); }
+  .kpi-card.green { border-top-color: var(--green); }
+  .kpi-card.amber { border-top-color: var(--amber); }
+  .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); margin-bottom: 6px; }
+  .kpi-value { font-size: 36px; font-weight: 700; color: var(--text); line-height: 1; }
+  .kpi-value.orange { color: var(--orange); }
+  .kpi-value.red    { color: var(--red); }
+  .kpi-value.green  { color: var(--green); }
+  .kpi-sub { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+
+  /* ── Verdict ── */
+  .verdict-card { background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--red); border-radius: var(--r); padding: 18px 22px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+  .verdict-card.amber { border-left-color: var(--amber); }
+  .verdict-card.green { border-left-color: var(--green); }
+  .verdict-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); margin-bottom: 7px; }
+  .verdict-text { font-size: 14px; color: var(--text); line-height: 1.6; }
+  .verdict-text strong { color: var(--orange); }
+
+  /* ── Section headers ── */
+  .section-header { display: flex; align-items: center; gap: 12px; margin: 28px 0 14px; }
+  .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); white-space: nowrap; }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+  .section-count { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+
+  /* ── Two col ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 4px; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow-sm); }
+  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+  /* ── Timeline ── */
+  .timeline-bars { display: flex; flex-direction: column; gap: 8px; }
+  .tl-row { display: flex; align-items: center; gap: 10px; }
+  .tl-label { font-size: 12px; color: var(--text-2); width: 76px; text-align: right; flex-shrink: 0; }
+  .tl-wrap { flex: 1; height: 22px; background: var(--surface); border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--border); }
+  .tl-bar { height: 100%; background: var(--orange); border-radius: var(--r-sm); display: flex; align-items: center; padding: 0 8px; min-width: 28px; }
+  .tl-val { font-size: 11px; font-weight: 700; color: #fff; }
+
+  /* ── User cards ── */
+  .user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .user-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; }
+  .user-card.solo { background: var(--red-bg); border-color: var(--red-border); }
+  .user-name { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .user-count { font-size: 26px; font-weight: 700; color: var(--orange); line-height: 1; }
+  .user-count-label { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  /* ── Table ── */
+  .table-wrap { background: var(--surface-2); border-radius: var(--r); border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface); border-bottom: 1px solid var(--border); }
+  th { padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface); }
+
+  .proj-no { font-family: 'Courier New', monospace; font-size: 13px; font-weight: 700; color: var(--orange); }
+  .proj-name { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .save-num { font-size: 18px; font-weight: 700; color: var(--text); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid; margin: 2px; }
+  .badge-orange { background: #FFF4F0; color: var(--orange); border-color: #FECDBB; }
+
+  .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .s-active { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .s-active .dot { background: var(--green); }
+  .s-stale  { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .s-stale  .dot { background: var(--amber); }
+  .s-cold   { background: var(--red-bg);   color: var(--red);   border-color: var(--red-border); }
+  .s-cold   .dot { background: var(--red); }
+
+  .mod-date { font-size: 12px; color: var(--text-2); }
+  .mod-ago  { font-size: 11px; color: var(--text-3); }
+
+  .loading-msg { text-align: center; padding: 48px; color: var(--text-3); font-size: 14px; }
+  .empty-msg   { text-align: center; padding: 32px; color: var(--text-2); font-size: 13px; }
+
+  .report-footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); }
+
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff; font-size: 11px; }
+    .header { position: static; box-shadow: none; }
+    .page-wrap { padding: 12px 16px; max-width: 100%; }
+    .btn-secondary { display: none; }
+    .filter-bar { display: none; }
+    .alert { padding: 8px 12px; font-size: 11px; }
+
+    .kpi-row { grid-template-columns: repeat(4, 1fr) !important; gap: 8px; margin-bottom: 10px; }
+    .kpi-card { padding: 12px; }
+    .kpi-value { font-size: 28px; }
+    .kpi-sub { font-size: 10px; }
+
+    .verdict-card { padding: 12px 16px; margin-bottom: 10px; }
+    .verdict-text { font-size: 12px; }
+
+    .two-col { grid-template-columns: 1fr 1fr !important; gap: 10px; margin-bottom: 10px; }
+    .card { padding: 12px; }
+    .card-title { margin-bottom: 10px; padding-bottom: 6px; }
+
+    .tl-bar-wrap { border: 1px solid #ddd; background: #f5f5f5; }
+    .tl-bar { background: #E8460A !important; }
+    .tl-label { font-size: 10px; width: 60px; }
+    .tl-val { font-size: 10px; }
+
+    .user-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+    .user-card { padding: 8px 10px; }
+    .user-count { font-size: 20px; }
+
+    .section-header { margin: 12px 0 8px; }
+
+    .table-wrap { box-shadow: none; }
+    table { font-size: 11px; }
+    th { padding: 7px 10px; }
+    td { padding: 8px 10px; }
+    .proj-no { font-size: 11px; }
+    .proj-name { font-size: 10px; }
+    .save-num { font-size: 14px; }
+    .badge { font-size: 10px; padding: 2px 6px; }
+    .status-pill { font-size: 10px; padding: 2px 6px; }
+    .mod-date { font-size: 10px; }
+    .mod-ago { font-size: 10px; }
+
+    .verdict-card { page-break-inside: avoid; }
+    .two-col { page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }
+
+    .report-footer { margin-top: 16px; padding-top: 10px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <img src="images/Arcadis Logo.JPG" alt="Arcadis"
+           onerror="this.style.display='none';document.getElementById('logo-fb').style.display='block'">
+      <span id="logo-fb" style="display:none;color:var(--orange);font-weight:700;font-size:20px;letter-spacing:1px">ARCADIS</span>
+      <div class="logo-divider"></div>
+      <span class="logo-title">Engagement Report</span>
+    </div>
+    <div class="header-meta">
+      <div>Generated <strong id="report-date">—</strong></div>
+      <div>Source <strong>SharePoint Live</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Title -->
+  <div class="page-title-bar">
+    <div>
+      <div class="page-title">SMART Platform — <span>Engagement Report</span></div>
+      <div class="page-subtitle">Project Deliverables · User Activity Analysis</div>
+    </div>
+    <button class="btn btn-secondary" onclick="window.print()">🖨 Print / Export</button>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-error" id="alert-low">
+    <strong>⚠ Low Engagement — </strong>All recorded saves originate from a single user. No other team members have engaged with the SMART platform.
+  </div>
+  <div class="alert alert-error" id="alert-err">
+    <strong>Error loading data — </strong><span id="err-msg"></span>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <span class="filter-label">Filter</span>
+
+    <select class="form-select" id="f-project" onchange="applyFilters()">
+      <option value="">All Projects</option>
+    </select>
+
+    <div class="filter-sep"></div>
+
+    <select class="form-select" id="f-user" onchange="applyFilters()">
+      <option value="">All Users</option>
+    </select>
+
+    <div class="filter-sep"></div>
+
+    <select class="form-select" id="f-period" onchange="applyFilters()">
+      <option value="">All Time</option>
+      <option value="7">Last 7 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="90">Last 90 days</option>
+      <option value="180">Last 6 months</option>
+    </select>
+
+    <div class="filter-sep"></div>
+
+    <select class="form-select" id="f-status" onchange="applyFilters()">
+      <option value="">All Statuses</option>
+      <option value="active">Active (≤14 days)</option>
+      <option value="stale">Stale (15–60 days)</option>
+      <option value="cold">Inactive (60+ days)</option>
+    </select>
+
+    <button class="btn btn-secondary" style="margin-left:auto" onclick="clearFilters()">✕ Clear filters</button>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading-msg" class="loading-msg">Loading data from SharePoint…</div>
+
+  <!-- Content -->
+  <div id="content-area" style="display:none">
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi-card" id="kc-total">
+        <div class="kpi-label">Total Saves</div>
+        <div class="kpi-value orange" id="kv-total">—</div>
+        <div class="kpi-sub">across filtered projects</div>
+      </div>
+      <div class="kpi-card" id="kc-projects">
+        <div class="kpi-label">Projects</div>
+        <div class="kpi-value" id="kv-projects">—</div>
+        <div class="kpi-sub">with recorded activity</div>
+      </div>
+      <div class="kpi-card" id="kc-users">
+        <div class="kpi-label">Unique Users</div>
+        <div class="kpi-value" id="kv-users">—</div>
+        <div class="kpi-sub">distinct contributors</div>
+      </div>
+      <div class="kpi-card" id="kc-last">
+        <div class="kpi-label">Last Activity</div>
+        <div class="kpi-value" style="font-size:18px;padding-top:6px" id="kv-last">—</div>
+        <div class="kpi-sub" id="kv-last-user">—</div>
+      </div>
+    </div>
+
+    <!-- Verdict -->
+    <div class="verdict-card" id="verdict-card">
+      <div class="verdict-label">Summary Finding</div>
+      <div class="verdict-text" id="verdict-text">—</div>
+    </div>
+
+    <!-- Charts -->
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Activity by Month</div>
+        <div class="timeline-bars" id="timeline-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">By User</div>
+        <div class="user-grid" id="user-grid"></div>
+      </div>
+    </div>
+
+    <!-- Project table -->
+    <div class="section-header">
+      <div class="section-title">Project Breakdown</div>
+      <div class="section-line"></div>
+      <div class="section-count" id="proj-count">— projects</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Saves</th>
+            <th>Contributors</th>
+            <th>Last Saved</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="proj-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Footer -->
+    <div class="report-footer">
+      <div>SMART — Source Management Analytics in Real Time · Arcadis Internal</div>
+      <div id="footer-date">—</div>
+    </div>
+
+  </div><!-- /content-area -->
+</div><!-- /page-wrap -->
+
+<script>
+const FLOW_FETCH       = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/435eaf0dafc2471b892cfa94616f230c/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=P7uq5ws8SzgiDHBr9fNvIu1ZYBweGrwPFmvqIjVUZeY'
+const FLOW_DELIV_FETCH = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/291c7482e45d479384cac7481311d381/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=1hwNGVAaeGa4YYdG8CkgGxqLgSwD2bOxETIQF061NV8'
+
+const now = new Date()
+let allItems = []
+
+document.getElementById('report-date').textContent = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+document.getElementById('footer-date').textContent = `Project Controls · ${now.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })}`
+
+function editor(r) {
+  return r.SavedBy ||
+    r.Editor?.DisplayName ||
+    r['Editor#Claims']?.split('|').pop()?.split('@')[0]?.replace(/\./g,' ') ||
+    r.Modified_By || 'Unknown'
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+}
+
+function daysAgo(iso) { return iso ? Math.floor((now - new Date(iso)) / 86400000) : 9999 }
+
+function statusKey(d) { return d <= 14 ? 'active' : d <= 60 ? 'stale' : 'cold' }
+
+function statusPill(d) {
+  const k = statusKey(d)
+  const labels = { active:'Active', stale:'Stale', cold:'Inactive' }
+  return `<span class="status-pill s-${k}"><span class="dot"></span>${labels[k]}</span>`
+}
+
+function populateFilters(items) {
+  const projs = [...new Set(items.map(r => r._projectNo || r.ProjectNo || 'Unknown'))].sort()
+  const users = [...new Set(items.map(r => editor(r)))].sort()
+  const ps = document.getElementById('f-project')
+  const us = document.getElementById('f-user')
+  projs.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; ps.appendChild(o) })
+  users.forEach(u => { const o = document.createElement('option'); o.value = u; o.textContent = u; us.appendChild(o) })
+}
+
+function getFiltered() {
+  const fp = document.getElementById('f-project').value
+  const fu = document.getElementById('f-user').value
+  const ft = document.getElementById('f-period').value
+  return allItems.filter(r => {
+    if (!r.Modified) return false
+    if (fp && (r._projectNo || r.ProjectNo || 'Unknown') !== fp) return false
+    if (fu && editor(r) !== fu) return false
+    if (ft && daysAgo(r.Modified) > parseInt(ft)) return false
+    return true
+  })
+}
+
+function applyFilters() { render(getFiltered()) }
+
+function clearFilters() {
+  ['f-project','f-user','f-period','f-status'].forEach(id => document.getElementById(id).value = '')
+  render(allItems)
+}
+
+function render(items) {
+  const statusF = document.getElementById('f-status').value
+
+  // Aggregate projects
+  const pm = {}
+  items.forEach(r => {
+    const p = r._projectNo || r.ProjectNo || 'Unknown'
+    if (!pm[p]) pm[p] = { saves:0, users:new Set(), last:null }
+    pm[p].saves++
+    pm[p].users.add(editor(r))
+    const d = new Date(r.Modified)
+    if (!pm[p].last || d > new Date(pm[p].last)) pm[p].last = r.Modified
+  })
+
+  // Filter by status at project level
+  let projs = Object.entries(pm)
+  if (statusF) projs = projs.filter(([,d]) => statusKey(daysAgo(d.last)) === statusF)
+  projs.sort((a,b) => b[1].saves - a[1].saves)
+
+  // Users
+  const um = {}
+  items.forEach(r => { const u = editor(r); um[u] = (um[u]||0)+1 })
+
+  // Months
+  const mm = {}
+  items.forEach(r => {
+    const key = new Date(r.Modified).toLocaleDateString('en-GB', { month:'short', year:'numeric' })
+    mm[key] = (mm[key]||0)+1
+  })
+  const months = Object.entries(mm).sort((a,b) => new Date('1 '+a[0]) - new Date('1 '+b[0]))
+
+  // Stats
+  const total = items.length
+  const uCount = Object.keys(um).length
+  const sorted = items.slice().sort((a,b) => new Date(b.Modified)-new Date(a.Modified))
+  const lastItem = sorted[0]
+  const lastDate = lastItem ? new Date(lastItem.Modified) : null
+  const lastUser = lastItem ? editor(lastItem) : '—'
+
+  // KPIs
+  document.getElementById('kv-total').textContent    = total.toLocaleString()
+  document.getElementById('kv-projects').textContent = projs.length
+  document.getElementById('kv-users').textContent    = uCount
+  document.getElementById('kv-last').textContent     = lastDate ? fmtDate(lastDate.toISOString()) : '—'
+  document.getElementById('kv-last-user').textContent = lastUser
+
+  // User KPI card colour
+  const uc = document.getElementById('kc-users')
+  const uv = document.getElementById('kv-users')
+  uc.className = 'kpi-card' + (uCount <= 1 ? ' red' : uCount <= 3 ? ' amber' : ' green')
+  uv.className = 'kpi-value' + (uCount <= 1 ? ' red' : uCount <= 3 ? ' amber' : ' green')
+
+  // Alert
+  document.getElementById('alert-low').style.display = uCount <= 1 ? 'block' : 'none'
+
+  // Verdict
+  const vc = document.getElementById('verdict-card')
+  const vt = document.getElementById('verdict-text')
+  vc.className = 'verdict-card'
+  if (uCount <= 1) {
+    vt.innerHTML = `The SMART platform has recorded <strong>${total.toLocaleString()} saves</strong> across <strong>${projs.length} projects</strong>. However, <strong>100% of this activity originates from a single user</strong>. No other team members have engaged with the platform. The tool is being maintained by Project Controls alone — broader adoption has not yet occurred.`
+  } else if (uCount <= 3) {
+    vc.classList.add('amber')
+    vt.innerHTML = `The SMART platform has recorded <strong>${total.toLocaleString()} saves</strong> across <strong>${projs.length} projects</strong> by <strong>${uCount} users</strong>. Engagement is limited to a small number of contributors — wider team adoption has not occurred.`
+  } else {
+    vc.classList.add('green')
+    vt.innerHTML = `The SMART platform has recorded <strong>${total.toLocaleString()} saves</strong> across <strong>${projs.length} projects</strong> by <strong>${uCount} users</strong>.`
+  }
+
+  // Timeline
+  const maxM = Math.max(...months.map(([,v])=>v), 1)
+  document.getElementById('timeline-bars').innerHTML = months.length
+    ? months.map(([lbl,cnt]) => `
+        <div class="tl-row">
+          <div class="tl-label">${lbl}</div>
+          <div class="tl-wrap">
+            <div class="tl-bar" style="width:${(cnt/maxM*100).toFixed(1)}%">
+              <span class="tl-val">${cnt}</span>
+            </div>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-msg">No data for selected filters</div>'
+
+  // User grid
+  const soloClass = uCount === 1 ? ' solo' : ''
+  document.getElementById('user-grid').innerHTML = Object.entries(um).sort((a,b)=>b[1]-a[1])
+    .map(([name,cnt]) => `
+      <div class="user-card${soloClass}">
+        <div class="user-name">${name}</div>
+        <div class="user-count">${cnt}</div>
+        <div class="user-count-label">saves</div>
+      </div>`).join('') || '<div class="empty-msg">No data</div>'
+
+  // Project table
+  document.getElementById('proj-count').textContent = `${projs.length} project${projs.length!==1?'s':''}`
+  document.getElementById('proj-tbody').innerHTML = projs.length
+    ? projs.map(([proj, d]) => {
+        const parts = proj.split(' - ')
+        const no = parts[0] || proj
+        const name = parts.slice(1).join(' - ') || ''
+        const days = daysAgo(d.last)
+        const badges = [...d.users].map(u => `<span class="badge badge-orange">${u}</span>`).join('')
+        return `<tr>
+          <td><div class="proj-no">${no}</div><div class="proj-name">${name}</div></td>
+          <td><span class="save-num">${d.saves}</span></td>
+          <td>${badges}</td>
+          <td><div class="mod-date">${fmtDate(d.last)}</div><div class="mod-ago">${days===0?'Today':days+' days ago'}</div></td>
+          <td>${statusPill(days)}</td>
+        </tr>`
+      }).join('')
+    : '<tr><td colspan="5" class="empty-msg">No projects match the selected filters</td></tr>'
+}
+
+// Init — fetch all projects, then fetch deliverables per project
+;(async () => {
+  const loadingEl = document.getElementById('loading-msg')
+  try {
+    // Step 1: get project list
+    loadingEl.textContent = 'Fetching project list…'
+    const projResp = await fetch(FLOW_FETCH, { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' })
+    if (!projResp.ok) throw new Error(`Projects fetch failed: HTTP ${projResp.status}`)
+    const projRaw = await projResp.json()
+    const projects = Array.isArray(projRaw) ? projRaw : (projRaw.value || projRaw.items || [])
+
+    if (!projects.length) throw new Error('No projects returned from SharePoint.')
+
+    // Step 2: fetch deliverables for each project
+    const total = projects.length
+    let collected = []
+
+    for (let i = 0; i < projects.length; i++) {
+      const p = projects[i]
+      const combinedNo = `${p.Title} - ${p.Client} - ${p.Project_Name}`
+      loadingEl.textContent = `Loading (${i + 1} of ${total}): ${p.Title}`
+
+      // Small delay after first call to avoid Power Automate rate limiting
+      if (i > 0) await new Promise(resolve => setTimeout(resolve, 800))
+
+      try {
+        const res = await fetch(FLOW_DELIV_FETCH, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ProjectNo: combinedNo })
+        })
+        console.log(`[${i+1}/${total}] ${p.Title} - HTTP ${res.status}`)
+        if (!res.ok) { console.warn('Skipping non-OK'); continue }
+        const data = await res.json()
+        const rows = (Array.isArray(data) ? data : (data.value || data.items || []))
+          .filter(r => r.Modified)
+          .map(r => ({ ...r, _projectNo: combinedNo }))
+        console.log(`  -> ${rows.length} rows`)
+        collected = collected.concat(rows)
+      } catch(e) {
+        console.warn(`[${i+1}/${total}] Failed: ${e.message}`)
+        continue
+      }
+    }
+    console.log('[Engagement] Total collected:', collected.length)
+
+    allItems = collected
+    populateFilters(allItems)
+    render(allItems)
+
+    loadingEl.style.display = 'none'
+    document.getElementById('content-area').style.display = 'block'
+
+  } catch(e) {
+    loadingEl.style.display = 'none'
+    document.getElementById('alert-err').style.display = 'block'
+    document.getElementById('err-msg').textContent = e.message
+  }
+})()
+</script>
+</body>
+</html>

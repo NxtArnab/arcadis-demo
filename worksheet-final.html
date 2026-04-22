@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <title>Arcadis | Worksheet</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --orange: #E8460A; --orange-dark: #CF3D08;
+            --surface: #F7F8FC; --surface-2: #FFFFFF;
+            --border: #E2E6EF; --text: #1A1A2E; --text-2: #6B7280; --text-3: #9CA3AF;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+            --r: 10px; --r-sm: 6px;
+            --green: #16A34A; --green-dark: #15803D;
+        }
+        body { font-family: Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+        /* ── HEADER ──────────────────────────────────────────── */
+        .header { background: #fff; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+        .header-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+        .logo { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+        .logo img { height: 32px; width: auto; transition: opacity 0.15s, transform 0.15s; }
+        .logo-divider { width: 1px; height: 28px; background: var(--border); }
+        .logo-title { color: var(--text-2); font-size: 14px; }
+        .header-user { font-size: 14px; font-weight: 700; color: var(--text); }
+
+        /* ── BUTTONS ─────────────────────────────────────────── */
+        .btn { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; padding: 9px 16px; border-radius: var(--r-sm); cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .btn-primary   { background: var(--orange); color: #fff; }
+        .btn-primary:hover { background: var(--orange-dark); }
+        .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-weight: 400; }
+        .btn-secondary:hover { background: var(--surface); }
+        .btn-ghost     { background: transparent; color: var(--text-2); border: 1px solid var(--border); font-weight: 400; }
+        .btn-ghost:hover { background: var(--surface); color: var(--text); }
+        .btn-green  { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-dark); }
+        .btn-green:hover:not(:disabled) { background: var(--green-dark); }
+        .btn-green:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--green-dark); }
+        .btn-green:disabled { background: var(--text-3); box-shadow: 0 3px 0 #9CA3AF; cursor: not-allowed; opacity: 0.7; }
+        .btn-sm  { font-size: 12px; padding: 7px 14px; }
+        .btn-pill { border-radius: 20px; }
+
+        /* ── LAYOUT ──────────────────────────────────────────── */
+        .main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
+        .section-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); }
+
+        /* ── CONTROLS ────────────────────────────────────────── */
+        .controls-card { padding: 16px 20px; display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+        .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+        .ctrl-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); }
+        .ctrl-input { font-family: Arial, sans-serif; font-size: 14px; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); outline: none; transition: border-color 0.15s; min-width: 160px; }
+        .ctrl-input:focus { border-color: var(--orange); background: #fff; }
+
+        /* ── STATUS / DEPT BADGE ─────────────────────────────── */
+        .status-wrap { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+        .status-badge { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; }
+        .dept-badge { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; background: var(--orange); color: #fff; display: none; }
+
+        /* ── ENTRY TABLE ─────────────────────────────────────── */
+        .table-card { overflow: hidden; margin-bottom: 16px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead tr { background: var(--surface); border-bottom: 1px solid var(--border); }
+        th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); white-space: nowrap; }
+        td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        .row-deleted td { background: #FEF2F2 !important; text-decoration: line-through; opacity: 0.6; }
+
+        /* ── ENTRY SELECTS ───────────────────────────────────── */
+        .entry-select { font-family: Arial, sans-serif; font-size: 12px; padding: 7px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: #fff; color: var(--text); outline: none; transition: border-color 0.15s; width: 100%; }
+        .entry-select:focus { border-color: var(--orange); }
+        .entry-select:disabled { background: var(--surface); color: var(--text-3); cursor: not-allowed; }
+        .hour-input { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; padding: 7px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: #fff; color: var(--text); outline: none; text-align: right; width: 90px; transition: border-color 0.15s; }
+        .hour-input:focus { border-color: var(--orange); }
+        .delete-btn { background: none; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-3); font-size: 13px; padding: 4px 8px; cursor: pointer; transition: all 0.15s; }
+        .delete-btn:hover { border-color: #DC2626; color: #DC2626; background: #FEF2F2; }
+
+        /* ── TABLE ACTIONS + FOOTER ──────────────────────────── */
+        .table-actions { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+        .footer-bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 var(--r) var(--r); }
+        .total-wrap { display: flex; align-items: center; gap: 12px; }
+        .total-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); }
+        .total-input { font-family: Arial, sans-serif; font-size: 26px; font-weight: 700; color: var(--orange); background: transparent; border: none; outline: none; text-align: right; width: 120px; }
+
+        /* ── MODAL ───────────────────────────────────────────── */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: #fff; border-radius: var(--r); box-shadow: 0 20px 60px rgba(0,0,0,0.2); width: 100%; max-width: 460px; margin: 24px; overflow: hidden; }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+        .modal-title { font-size: 16px; font-weight: 700; }
+        .modal-close { background: none; border: none; font-size: 20px; color: var(--text-3); cursor: pointer; padding: 4px 8px; line-height: 1; }
+        .modal-close:hover { color: var(--text); }
+        .modal-body { padding: 22px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--border); background: var(--surface); }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+        .form-label { font-size: 12px; font-weight: 700; color: var(--text-2); }
+
+        /* column min-widths */
+        #entry-rows td:nth-child(1) { min-width: 260px; }
+        #entry-rows td:nth-child(2) { min-width: 260px; }
+        #entry-rows td:nth-child(3) { min-width: 280px; }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header class="header">
+    <div class="header-inner">
+        <div class="logo" onclick="handleLogoClick()" title="Worksheet">
+            <img src="images/Arcadis Logo.JPG" alt="Arcadis" id="arcadis-logo"
+                 onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'">
+            <span id="logo-fallback" style="display:none;color:var(--orange);font-weight:700;font-size:20px;letter-spacing:1px">ARCADIS</span>
+            <div class="logo-divider"></div>
+            <span class="logo-title">Worksheet</span>
+        </div>
+        <span class="header-user" id="user-display-name"></span>
+    </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────────────── -->
+<main class="main">
+
+    <!-- Controls -->
+    <div class="section-card controls-card">
+        <div class="ctrl-group">
+            <span class="ctrl-label">Week Ending (Sunday Only)</span>
+            <input type="date" id="week-filter" class="ctrl-input" onchange="handleDateChange(this.value)">
+        </div>
+        <button id="back-to-dept" onclick="goBackToDepartments()" class="btn btn-ghost btn-sm" style="display:none;align-self:flex-end;">← Departments</button>
+        <div class="status-wrap">
+            <span class="dept-badge" id="dept-badge"><span id="dept-name"></span></span>
+            <span class="status-badge" id="status-msg">Ready</span>
+        </div>
+    </div>
+
+    <!-- Entry table -->
+    <div class="section-card table-card">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Project No</th>
+                        <th>WBS Code</th>
+                        <th>Design Activity</th>
+                        <th>Hours</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="entry-rows"></tbody>
+            </table>
+        </div>
+        <div class="table-actions">
+            <button onclick="addNewRow()" class="btn btn-primary btn-sm btn-pill">+ Add Activity Line</button>
+            <button onclick="showCopyDialog()" class="btn btn-secondary btn-sm btn-pill">📋 Copy from Prior Week</button>
+        </div>
+        <div class="footer-bar">
+            <button onclick="submitToSharePoint()" class="btn btn-green">Submit to SharePoint</button>
+            <div class="total-wrap">
+                <span class="total-label">Grand Total</span>
+                <input type="text" id="grand-total" readonly class="total-input" value="0.00">
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- ── COPY MODAL ───────────────────────────────────────────── -->
+<div id="copy-modal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Copy from Prior Week</span>
+            <button class="modal-close" onclick="closeCopyDialog()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:18px;">Select a week to copy entries from:</p>
+            <div class="form-group">
+                <label class="form-label">Week Ending (Sunday)</label>
+                <input type="date" id="copy-date-picker" class="ctrl-input" style="width:100%;">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeCopyDialog()" class="btn btn-ghost">Cancel</button>
+            <button onclick="executeCopy()" class="btn btn-primary">Copy Entries</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ── State ─────────────────────────────────────────────────────
+    let lookupData       = {};   // { "combinedProjectNo": { "WBSCode": ["Activity",...] } }
+    let allProjects      = [];   // raw project objects from FLOW_FETCH_PROJECTS
+    let departmentFilter = null;
+    let departmentName   = null;
+
+    // ── Flow URLs ─────────────────────────────────────────────────
+    const FLOW_FETCH_PROJECTS     = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/435eaf0dafc2471b892cfa94616f230c/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=P7uq5ws8SzgiDHBr9fNvIu1ZYBweGrwPFmvqIjVUZeY';
+    const FLOW_FETCH_DELIVERABLES = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/291c7482e45d479384cac7481311d381/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=1hwNGVAaeGa4YYdG8CkgGxqLgSwD2bOxETIQF061NV8';
+    const SUBMIT_URL              = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/52dbbd36510e4b67bd2bb06dcef54c11/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=dDcULb7btLTnlPZrad2vUcb7yapoZFphev8AdAE942U';
+    const FETCH_URL               = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/f86b782060704a56904eaa502f925652/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=CVf5Bz7s21M6LITx0WJOYzhvSBbT8HDkpqjDGwW4c70';
+
+    // ── Helpers ───────────────────────────────────────────────────
+    function parseFlowResponse(rawText) {
+        let parsed;
+        try { parsed = JSON.parse(rawText.trim()); } catch(e) { throw new Error('Invalid JSON: ' + rawText.slice(0,120)); }
+        if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed); } catch(e) {} }
+        return Array.isArray(parsed) ? parsed : (parsed.value || parsed.body?.value || parsed.items || []);
+    }
+
+    function buildProjectNo(p) { return `${p.Title} - ${p.Client} - ${p.Project_Name}`; }
+
+    function truncate(str, max) { return str.length > max ? str.substring(0, max) + '…' : str; }
+
+    function setStatus(msg) { document.getElementById('status-msg').innerText = msg; }
+
+    // ── On load ───────────────────────────────────────────────────
+    window.onload = async () => {
+        const urlParams      = new URLSearchParams(window.location.search);
+        departmentName       = urlParams.get('dept');
+        departmentFilter     = urlParams.get('prefix');
+        const nameFromUrl    = urlParams.get('username');
+
+        // Username
+        const nameEl = document.getElementById('user-display-name');
+        if (nameFromUrl) {
+            nameEl.textContent = nameFromUrl;
+            localStorage.setItem('arcadisWorksheetUserCache', nameFromUrl);
+        } else {
+            const cached = localStorage.getItem('arcadisWorksheetUserCache');
+            nameEl.textContent = cached || 'Please run VBS Launcher';
+        }
+
+        // Default week-ending to next Sunday
+        const today = new Date();
+        const diff = today.getDay() === 0 ? 0 : 7 - today.getDay();
+        today.setDate(today.getDate() + diff);
+        const sundayStr = today.toISOString().split('T')[0];
+        document.getElementById('week-filter').value = sundayStr;
+
+        // Department badge
+        if (departmentName) {
+            document.getElementById('dept-badge').style.display = 'inline-block';
+            document.getElementById('dept-name').innerText = `${departmentName} (${departmentFilter})`;
+            document.getElementById('back-to-dept').style.display = 'inline-flex';
+        }
+
+        // ── Load active projects from SharePoint ──────────────────
+        setStatus('⏳ Loading projects…');
+        try {
+            const res = await fetch(FLOW_FETCH_PROJECTS, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const rows = parseFlowResponse(await res.text());
+            allProjects = rows
+                .map(p => ({ ...p, Phase: p.Phase?.Value || p.Phase || '', Status: p.Status?.Value || p.Status || '' }))
+                .filter(p => p.Title && (p.Status || '').toLowerCase() === 'active')
+                .sort((a, b) => (a.Title || '').localeCompare(b.Title || ''));
+
+            // Pre-register project keys (deliverables loaded lazily on first select)
+            allProjects.forEach(p => { const key = buildProjectNo(p); if (!lookupData[key]) lookupData[key] = null; });
+
+            console.log('[Worksheet] Loaded', allProjects.length, 'active projects');
+            setStatus('✅ Projects loaded');
+        } catch(e) {
+            console.error('[Worksheet] Failed to load projects:', e);
+            setStatus('⚠️ Could not load projects');
+        }
+
+        // Load this week's existing entries
+        await handleDateChange(sundayStr);
+    };
+
+    // ── Date change: fetch existing worksheet entries ─────────────
+    async function handleDateChange(val) {
+        if (!val) return;
+        const selectedDate = new Date(val + 'T00:00:00');
+        if (selectedDate.getDay() !== 0) {
+            alert('⚠️ Please select a Sunday only!\n\nWeek Ending must be a Sunday.');
+            const today = new Date();
+            const diff = today.getDay() === 0 ? 0 : 7 - today.getDay();
+            today.setDate(today.getDate() + diff);
+            document.getElementById('week-filter').value = today.toISOString().split('T')[0];
+            return;
+        }
+        const userName = document.getElementById('user-display-name').textContent;
+        setStatus('⏳ Loading…');
+        document.getElementById('entry-rows').innerHTML = '';
+        try {
+            const response = await fetch(FETCH_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ User: userName, WeekEnding: val })
+            });
+            if (response.ok) {
+                const data = await response.json();
+                const items = Array.isArray(data) ? data : (data.value || []);
+                if (items.length > 0) {
+                    for (const item of items) await addNewRow(item);
+                    setStatus('✅ Data loaded');
+                } else {
+                    setStatus('✨ New week');
+                    addNewRow();
+                }
+            } else { setStatus('⚠️ Fetch failed'); addNewRow(); }
+        } catch (err) { setStatus('⚠️ Connection error'); addNewRow(); }
+        calculateTotal();
+    }
+
+    // ── Add a new entry row ───────────────────────────────────────
+    async function addNewRow(prefill = null) {
+        const tbody = document.getElementById('entry-rows');
+        const row = document.createElement('tr');
+
+        let projectOptions = '<option value="">Select Project…</option>';
+        allProjects.forEach(p => {
+            const key = buildProjectNo(p);
+            projectOptions += `<option value="${key}" title="${key}">${truncate(key, 80)}</option>`;
+        });
+
+        row.innerHTML = `
+            <td><select onchange="updateWBS(this)" class="entry-select project-select">${projectOptions}</select></td>
+            <td><select onchange="updateActivity(this)" class="entry-select wbs-select" disabled><option value="">--</option></select></td>
+            <td><select class="entry-select activity-select" disabled><option value="">--</option></select></td>
+            <td><input type="number" oninput="calculateTotal()" step="0.25" class="hour-input" value="0.00"></td>
+            <td style="text-align:center"><button onclick="deleteRow(this)" class="delete-btn">✕</button></td>
+        `;
+        tbody.appendChild(row);
+
+        if (prefill) {
+            const pKey = prefill.ProjectNo || prefill.p || '';
+            const pSel = row.querySelector('.project-select');
+            pSel.value = pKey;
+            if (pKey) await updateWBS(pSel, prefill.WBSCode || prefill.w || '');
+            if (prefill.WBSCode || prefill.w) {
+                const wSel = row.querySelector('.wbs-select');
+                wSel.value = prefill.WBSCode || prefill.w || '';
+                updateActivity(wSel, prefill.Activity || prefill.a || '');
+            }
+            row.querySelector('.hour-input').value = prefill.Hours || prefill.h || 0;
+        }
+    }
+
+    function deleteRow(btn) { btn.closest('tr').remove(); calculateTotal(); }
+
+    // ── Project selected: lazy-load its deliverables for WBS ──────
+    async function updateWBS(projEl, preselectWBS = '') {
+        const row    = projEl.closest('tr');
+        const wbsEl  = row.querySelector('.wbs-select');
+        const actEl  = row.querySelector('.activity-select');
+        const projKey = projEl.value;
+
+        wbsEl.innerHTML = '<option value="">Loading…</option>';
+        wbsEl.disabled  = true;
+        actEl.innerHTML = '<option value="">--</option>';
+        actEl.disabled  = true;
+
+        if (!projKey) { wbsEl.innerHTML = '<option value="">--</option>'; return; }
+
+        // Lazy-load deliverables if not yet cached
+        if (!lookupData[projKey]) {
+            try {
+                setStatus('⏳ Loading WBS…');
+                const res = await fetch(FLOW_FETCH_DELIVERABLES, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ProjectNo: projKey })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const items = parseFlowResponse(await res.text());
+
+                const wbsMap = {};
+                items.forEach(r => {
+                    const wbs = (r.WBSCode || '').trim();
+                    const act = (r.Activity || '').trim();
+                    if (!wbs || !act) return;
+                    if (departmentFilter) {
+                        const prefixes = departmentFilter.split(',');
+                        if (!prefixes.some(pfx => wbs.startsWith(pfx.trim()))) return;
+                    }
+                    if (!wbsMap[wbs]) wbsMap[wbs] = [];
+                    if (!wbsMap[wbs].includes(act)) wbsMap[wbs].push(act);
+                });
+                const sorted = {};
+                Object.keys(wbsMap).sort().forEach(w => { sorted[w] = wbsMap[w].sort(); });
+                lookupData[projKey] = sorted;
+                setStatus('✅ Ready');
+            } catch(e) {
+                console.error('[Worksheet] Failed to load deliverables:', e);
+                setStatus('⚠️ Could not load WBS');
+                wbsEl.innerHTML = '<option value="">⚠ Failed to load</option>';
+                wbsEl.disabled = false;
+                return;
+            }
+        }
+
+        const wbsMap = lookupData[projKey] || {};
+        wbsEl.innerHTML = '<option value="">Select WBS Code…</option>';
+        Object.keys(wbsMap).forEach(w => {
+            wbsEl.innerHTML += `<option value="${w}" title="${w}">${truncate(w, 55)}</option>`;
+        });
+        wbsEl.disabled = Object.keys(wbsMap).length === 0;
+
+        if (preselectWBS && wbsMap[preselectWBS]) {
+            wbsEl.value = preselectWBS;
+            updateActivity(wbsEl);
+        }
+    }
+
+    // ── WBS selected: populate Activity dropdown ──────────────────
+    function updateActivity(wbsEl, preselectActivity = '') {
+        const row     = wbsEl.closest('tr');
+        const actEl   = row.querySelector('.activity-select');
+        const projKey = row.querySelector('.project-select').value;
+        const wbs     = wbsEl.value;
+
+        actEl.innerHTML = '<option value="">Select Activity…</option>';
+        if (!wbs || !lookupData[projKey] || !lookupData[projKey][wbs]) {
+            actEl.disabled = true; return;
+        }
+        actEl.disabled = false;
+        lookupData[projKey][wbs].forEach(a => {
+            actEl.innerHTML += `<option value="${a}" title="${a}">${truncate(a, 70)}</option>`;
+        });
+        if (preselectActivity) actEl.value = preselectActivity;
+    }
+
+    function calculateTotal() {
+        let total = 0;
+        document.querySelectorAll('#entry-rows tr').forEach(row => {
+            total += parseFloat(row.querySelector('.hour-input').value) || 0;
+        });
+        document.getElementById('grand-total').value = total.toFixed(2);
+    }
+
+    // ── Submit ────────────────────────────────────────────────────
+    async function submitToSharePoint() {
+        const btn      = document.querySelector('.btn-green');
+        const dateVal  = document.getElementById('week-filter').value;
+        const userName = document.getElementById('user-display-name').textContent;
+
+        if (!userName || userName.includes('Please run')) {
+            alert('Username not detected. Please launch via the VBS script.');
+            return;
+        }
+
+        const validRows = Array.from(document.querySelectorAll('#entry-rows tr')).map(row => ({
+            ProjectNo: row.querySelector('.project-select').value,
+            WBSCode:   row.querySelector('.wbs-select').value,
+            Activity:  row.querySelector('.activity-select').value,
+            Hours:     parseFloat(row.querySelector('.hour-input').value) || 0
+        })).filter(r => r.ProjectNo && r.Hours > 0);
+
+        const message = validRows.length === 0
+            ? 'Delete all records from SharePoint for this week?'
+            : `Sync ${validRows.length} record(s) to SharePoint?`;
+        if (!confirm(message)) return;
+
+        btn.disabled = true; btn.innerText = '🚀 Syncing…';
+        try {
+            const response = await fetch(SUBMIT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ User: userName, Date: dateVal, Rows: validRows })
+            });
+            if (response.ok) {
+                const msg = validRows.length === 0
+                    ? '✅ All records deleted successfully.'
+                    : `✅ Sync complete!\n\n${validRows.length} record(s) saved successfully.`;
+                alert(msg);
+                await handleDateChange(dateVal);
+            } else { alert('⚠️ Sync failed. Check SharePoint permissions.'); }
+        } catch (e) { alert('❌ Connection error.'); }
+        finally { btn.disabled = false; btn.innerText = 'Submit to SharePoint'; }
+    }
+
+    // ── Copy from prior week ──────────────────────────────────────
+    function showCopyDialog() {
+        const currentDate = new Date(document.getElementById('week-filter').value);
+        currentDate.setDate(currentDate.getDate() - 7);
+        const maxDate = currentDate.toISOString().split('T')[0];
+        const picker = document.getElementById('copy-date-picker');
+        picker.setAttribute('max', maxDate);
+        picker.value = maxDate;
+        document.getElementById('copy-modal').classList.add('open');
+    }
+
+    function closeCopyDialog() { document.getElementById('copy-modal').classList.remove('open'); }
+
+    async function executeCopy() {
+        const copyDate       = document.getElementById('copy-date-picker').value;
+        const userName       = document.getElementById('user-display-name').textContent;
+        const currentWeekDate = document.getElementById('week-filter').value;
+
+        if (!copyDate) { alert('Please select a date to copy from.'); return; }
+        if (!userName || userName.includes('Please run')) {
+            alert('Username not detected. Please launch via the VBS script.'); return;
+        }
+
+        const selectedDate = new Date(copyDate + 'T00:00:00');
+        if (selectedDate.getDay() !== 0) { alert('Please select a Sunday (week ending date).'); return; }
+
+        closeCopyDialog();
+        setStatus('🔄 Copying…');
+
+        try {
+            await handleDateChange(copyDate);
+            await new Promise(r => setTimeout(r, 1000));
+
+            const copiedRows = Array.from(document.querySelectorAll('#entry-rows tr')).map(row => ({
+                ProjectNo: row.querySelector('.project-select').value,
+                WBSCode:   row.querySelector('.wbs-select').value,
+                Activity:  row.querySelector('.activity-select').value,
+                Hours: 0
+            })).filter(r => r.ProjectNo && r.WBSCode && r.Activity);
+
+            await handleDateChange(currentWeekDate);
+            await new Promise(r => setTimeout(r, 1000));
+
+            if (copiedRows.length > 0) {
+                for (const row of copiedRows) await addNewRow(row);
+                calculateTotal();
+                setStatus(`✅ Copied ${copiedRows.length} entries`);
+                alert(`Successfully copied ${copiedRows.length} entries from ${copyDate}.\n\nHours have been reset to 0.00 — please update them.`);
+            } else {
+                setStatus('⚠️ No data found');
+                alert(`No entries found for week ending ${copyDate}.`);
+            }
+        } catch (err) {
+            setStatus('⚠️ Copy error');
+            alert('Error while copying entries.\n\n' + err.message);
+            await handleDateChange(currentWeekDate);
+        }
+    }
+
+    function goBackToDepartments() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const username = urlParams.get('username') || localStorage.getItem('arcadisWorksheetUserCache');
+        if (!username) { alert('Please launch via VBS script.'); return; }
+        window.location.href = `worksheet-landing.html?username=${encodeURIComponent(username)}`;
+    }
+
+    // ── Secret logo click → manager portal (3 clicks in 3 seconds) ─
+    let logoClickCount = 0;
+    let logoClickTimer = null;
+
+    function handleLogoClick() {
+        logoClickCount++;
+        const logo = document.getElementById('arcadis-logo');
+        if (logo) {
+            logo.style.opacity = '0.3';
+            logo.style.transform = 'scale(0.95)';
+            setTimeout(() => { logo.style.opacity = '1'; logo.style.transform = 'scale(1)'; }, 150);
+        }
+        if (logoClickTimer) clearTimeout(logoClickTimer);
+        if (logoClickCount >= 3) {
+            logoClickCount = 0;
+            if (confirm('🔓 Access Manager Portal?')) {
+                const base = window.location.href.split('?')[0];
+                window.location.href = base.substring(0, base.lastIndexOf('/')) + '/worksheet-manager.html';
+            }
+        } else {
+            logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 3000);
+        }
+    }
+
+    // Close modal on overlay click
+    document.getElementById('copy-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeCopyDialog();
+    });
+</script>
+</body>
+</html>

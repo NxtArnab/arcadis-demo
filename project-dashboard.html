@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <title>Arcadis | Project Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --orange: #E8460A; --orange-dark: #CF3D08;
+            --surface: #F7F8FC; --surface-2: #FFFFFF;
+            --border: #E2E6EF; --text: #1A1A2E; --text-2: #6B7280; --text-3: #9CA3AF;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+            --r: 10px; --r-sm: 6px;
+        }
+        body { font-family: Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+        /* ── HEADER ────────────────────────────────────────────── */
+        .header { background: #fff; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+        .header-inner { max-width: 1400px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+        .logo { display: flex; align-items: center; gap: 16px; }
+        .logo img { height: 32px; width: auto; }
+        .logo-divider { width: 1px; height: 28px; background: var(--border); }
+        .logo-title { color: var(--text-2); font-size: 14px; }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+
+        /* ── LAYOUT ────────────────────────────────────────────── */
+        .main { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+        .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+        .page-sub { font-size: 13px; color: var(--text-3); }
+
+        /* ── BUTTONS ────────────────────────────────────────────── */
+        .btn { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: var(--r-sm); cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .btn-primary   { background: var(--orange); color: #fff; }
+        .btn-primary:hover { background: var(--orange-dark); }
+        .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-weight: 400; }
+        .btn-secondary:hover { background: var(--surface); }
+        .btn-ghost     { background: transparent; color: var(--text-2); border: 1px solid var(--border); font-weight: 400; }
+        .btn-ghost:hover { background: var(--surface); }
+
+        /* ── CONTROLS BAR ────────────────────────────────────────── */
+        .controls-bar { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 16px 20px; display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+        .ctrl-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); }
+        .ctrl-select { font-family: Arial, sans-serif; font-size: 14px; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); outline: none; transition: border-color 0.15s; min-width: 280px; }
+        .ctrl-select:focus { border-color: var(--orange); background: #fff; }
+        .ctrl-select-sm { min-width: 180px; }
+        .ctrl-actions { display: flex; gap: 8px; margin-left: auto; }
+        .data-badge { font-size: 11px; color: var(--text-3); padding: 4px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; white-space: nowrap; }
+
+        /* ── KPI SECTION ─────────────────────────────────────────── */
+        .kpi-section { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 16px 20px; margin-bottom: 16px; }
+        .kpi-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-3); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+        .kpi-section-title span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+        .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px 12px; text-align: center; }
+        .kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); margin-bottom: 8px; }
+        .kpi-value { font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+        .kpi-sub { font-size: 10px; color: var(--text-3); }
+        .kpi-orange { color: var(--orange); }
+        .kpi-purple { color: #7C3AED; }
+        .kpi-blue   { color: #2563EB; }
+        .kpi-indigo { color: #4338CA; }
+        .kpi-red    { color: #DC2626; }
+        .kpi-green  { color: #16A34A; }
+        .kpi-dark   { color: var(--text); }
+
+        /* ── CHARTS ─────────────────────────────────────────────── */
+        .charts-row { display: grid; gap: 16px; margin-bottom: 16px; }
+        .charts-row-2 { grid-template-columns: 1fr 1fr; }
+        .charts-row-1 { grid-template-columns: 1fr 1fr; }
+        .chart-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 20px; }
+        .chart-card-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+        .chart-card-sub { font-size: 11px; color: var(--text-3); margin-bottom: 16px; }
+        .chart-container { position: relative; height: 380px; }
+        .eff-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .eff-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 4px; }
+
+        /* ── ACTIVITY TABLE ──────────────────────────────────────── */
+        .table-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 16px; }
+        .table-card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead tr { background: var(--surface); border-bottom: 1px solid var(--border); }
+        th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); white-space: nowrap; }
+        th.r { text-align: right; }
+        td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: var(--surface); }
+        .td-r { text-align: right; font-variant-numeric: tabular-nums; }
+        .dept-header td { background: #1A1A2E; color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 7px 14px; }
+        .var-pos { color: #DC2626; font-weight: 700; }
+        .var-neg { color: #16A34A; font-weight: 700; }
+
+        /* ── PRINT ───────────────────────────────────────────────── */
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .header { position: static; }
+            .chart-container { height: 280px; }
+            @page { margin: 1cm; }
+        }
+
+        /* ── EFFICIENCY GAUGE ────────────────────────────────────────── */
+        .gauge-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding-bottom: 40px; }
+        .gauge-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .gauge-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); }
+        .gauge-pill { padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .gauge-pill-green  { background: #DCFCE7; color: #166534; }
+        .gauge-pill-amber  { background: #FEF3C7; color: #92400E; }
+        .gauge-pill-red    { background: #FEE2E2; color: #991B1B; }
+        .gauge-pill-grey   { background: #F3F4F6; color: #6B7280; }
+        .gauge-wrap { position: relative; width: 260px; height: 150px; }
+        .gauge-score { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 600; color: #1F2937; }
+        .gauge-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 11px; color: var(--text-3); flex-wrap: wrap; justify-content: center; }
+        .gauge-legend span { display: flex; align-items: center; gap: 4px; }
+        .gauge-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    </style>
+</head>
+<body>
+
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header class="header">
+    <div class="header-inner">
+        <div class="logo">
+            <img src="images/Arcadis Logo.JPG" alt="Arcadis"
+                 onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'">
+            <span id="logo-fallback" style="display:none;color:var(--orange);font-weight:700;font-size:20px;letter-spacing:1px">ARCADIS</span>
+            <div class="logo-divider"></div>
+            <span class="logo-title">Project Dashboard</span>
+        </div>
+        <div class="header-right no-print">
+            <a href="worksheet-manager.html" class="btn btn-ghost" style="font-size:12px;">← Back to Manager</a>
+        </div>
+    </div>
+</header>
+
+<!-- ── MAIN ─────────────────────────────────────────────────── -->
+<main class="main">
+
+    <!-- Page title + data badge -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+        <div>
+            <h1 class="page-title">Project Performance Dashboard</h1>
+            <p class="page-sub">Live data from SharePoint</p>
+        </div>
+        <span class="data-badge" id="data-updated">Loading…</span>
+    </div>
+
+    <!-- Controls bar -->
+    <div class="controls-bar no-print">
+        <div class="ctrl-group">
+            <span class="ctrl-label">Project</span>
+            <select id="project-select" class="ctrl-select" onchange="loadProjectData()">
+                <option value="">Loading projects…</option>
+            </select>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Department</span>
+            <select id="dept-filter" class="ctrl-select ctrl-select-sm" onchange="applyDeptFilter()">
+                <option value="">All Departments</option>
+            </select>
+        </div>
+        <div class="ctrl-actions">
+            <button class="btn btn-primary" onclick="exportToPDF(false)">📊 Summary PDF</button>
+            <button class="btn btn-secondary" onclick="exportToPDF(true)">📑 Full Report</button>
+        </div>
+    </div>
+
+    <!-- KPI Group 1: CN (Requested) -->
+    <div class="kpi-section" style="border-left: 3px solid var(--orange);">
+        <div class="kpi-section-title">
+            <span style="background:var(--orange)"></span>
+            Requested Budget — Discipline / Department View (with CN)
+        </div>
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Original Budget</div>
+                <div class="kpi-value kpi-orange" id="kpi-cn-original-budget">—</div>
+                <div class="kpi-sub">Original Hours</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">CN Budget</div>
+                <div class="kpi-value kpi-purple" id="kpi-cn-budget">—</div>
+                <div class="kpi-sub">Change Notice</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Budget</div>
+                <div class="kpi-value kpi-dark" id="kpi-cn-total-budget">—</div>
+                <div class="kpi-sub">Original + CN</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Hours Booked</div>
+                <div class="kpi-value kpi-blue" id="kpi-cn-booked">—</div>
+                <div class="kpi-sub">Actual Hours</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">% Complete</div>
+                <div class="kpi-value kpi-purple" id="kpi-cn-complete">—</div>
+                <div class="kpi-sub">Average APC</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Efficiency</div>
+                <div class="kpi-value" id="kpi-cn-efficiency">—</div>
+                <div class="kpi-sub">Budget Performance</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Project Forecast</div>
+                <div class="kpi-value kpi-indigo" id="kpi-cn-forecast">—</div>
+                <div class="kpi-sub">Projected Total</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Work to Go</div>
+                <div class="kpi-value kpi-red" id="kpi-cn-worktogo">—</div>
+                <div class="kpi-sub">Remaining Hours</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Group 2: PCN (Approved) -->
+    <div class="kpi-section" style="border-left: 3px solid #16A34A;">
+        <div class="kpi-section-title">
+            <span style="background:#16A34A"></span>
+            Approved Budget — Project Reality (with PCN)
+        </div>
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Original Budget</div>
+                <div class="kpi-value kpi-orange" id="kpi-pcn-original-budget">—</div>
+                <div class="kpi-sub">Original Hours</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">PCN Budget</div>
+                <div class="kpi-value kpi-green" id="kpi-pcn-budget">—</div>
+                <div class="kpi-sub">Approved Changes</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Budget</div>
+                <div class="kpi-value kpi-dark" id="kpi-pcn-total-budget">—</div>
+                <div class="kpi-sub">Original + PCN</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Hours Booked</div>
+                <div class="kpi-value kpi-blue" id="kpi-pcn-booked">—</div>
+                <div class="kpi-sub">Actual Hours</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">% Complete</div>
+                <div class="kpi-value kpi-purple" id="kpi-pcn-complete">—</div>
+                <div class="kpi-sub">Average APC</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Efficiency</div>
+                <div class="kpi-value" id="kpi-pcn-efficiency">—</div>
+                <div class="kpi-sub">Budget Performance</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Project Forecast</div>
+                <div class="kpi-value kpi-indigo" id="kpi-pcn-forecast">—</div>
+                <div class="kpi-sub">Projected Total</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Work to Go</div>
+                <div class="kpi-value kpi-red" id="kpi-pcn-worktogo">—</div>
+                <div class="kpi-sub">Remaining Hours</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 1: Efficiency chart + Overall Efficiency Gauge -->
+    <div class="charts-row charts-row-2">
+        <div class="chart-card">
+            <div class="chart-card-title">Department Efficiency</div>
+            <div class="chart-card-sub">Earned hours / booked hours by department</div>
+            <div class="eff-legend">
+                <span class="eff-badge" style="background:#DCFCE7;color:#166534;">✓ On Track (0.9 – 1.2)</span>
+                <span class="eff-badge" style="background:#FEF9C3;color:#854D0E;">⚠ Monitoring (0.75 – 0.9)</span>
+                <span class="eff-badge" style="background:#FEE2E2;color:#991B1B;">✕ At Risk (&lt;0.75 or &gt;1.2)</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="efficiency-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Two Efficiency Gauges: CN (Requested) top, PCN (Approved) bottom -->
+        <div class="gauge-card" style="flex-direction:column; gap:0; align-items:stretch; justify-content:flex-start; padding:0; overflow:hidden;">
+
+            <!-- CN Gauge -->
+            <div style="display:flex;flex-direction:column;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--border);">
+                <!-- Orange banner -->
+                <div style="width:100%;background:var(--orange);padding:7px 16px;display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;"></span>
+                    <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:#fff;">Requested Budget — CN</span>
+                </div>
+                <div class="gauge-title-row">
+                    <span class="gauge-label" style="color:var(--orange);">CN Requested</span>
+                    <span id="db-cn-pill" class="gauge-pill gauge-pill-grey">—</span>
+                </div>
+                <div class="gauge-wrap" style="width:240px;height:138px;">
+                    <svg viewBox="0 0 280 155" style="width:240px;position:absolute;top:0;left:0;" xmlns="http://www.w3.org/2000/svg">
+                        <path id="db-cn-redl"  d="M 140 150 L 15 150 A 125 125 0 0 1 140 25 L 140 75 A 75 75 0 0 0 65 150 Z" fill="#FCA5A5"/>
+                        <path id="db-cn-amber" d="M 140 25 A 125 125 0 0 1 178.6 31.1 L 163.2 78.7 A 75 75 0 0 0 140 75 Z" fill="#FDE68A"/>
+                        <path id="db-cn-green" d="M 178.6 31.1 A 125 125 0 0 1 241.2 76.5 L 200.7 105.9 A 75 75 0 0 0 163.2 78.7 Z" fill="#6EE7A0"/>
+                        <path id="db-cn-redr"  d="M 241.2 76.5 A 125 125 0 0 1 265 150 L 215 150 A 75 75 0 0 0 200.7 105.9 Z" fill="#FCA5A5"/>
+                        <path d="M 15 150 A 125 125 0 0 1 265 150" fill="none" stroke="#D1D5DB" stroke-width="1.5"/>
+                        <path d="M 65 150 A 75 75 0 0 1 215 150"   fill="none" stroke="#D1D5DB" stroke-width="1"/>
+                        <line x1="140" y1="25"   x2="140"   y2="75"    stroke="#D1D5DB" stroke-width="1.2"/>
+                        <line x1="178.6" y1="31.1" x2="163.2" y2="78.7" stroke="#D1D5DB" stroke-width="1.2"/>
+                        <line x1="241.2" y1="76.5" x2="200.7" y2="105.9" stroke="#D1D5DB" stroke-width="1.2"/>
+                        <text x="10"  y="148" text-anchor="middle" font-size="9" fill="#9CA3AF">0</text>
+                        <text x="135" y="19"  text-anchor="middle" font-size="9" fill="#9CA3AF">0.75</text>
+                        <text x="184" y="24"  text-anchor="start"  font-size="9" fill="#9CA3AF">0.9</text>
+                        <text x="246" y="72"  text-anchor="start"  font-size="9" fill="#9CA3AF">1.2</text>
+                        <text x="268" y="148" text-anchor="middle" font-size="9" fill="#9CA3AF">1.5</text>
+                        <circle cx="140" cy="150" r="15" fill="white" stroke="#D1D5DB" stroke-width="1.5"/>
+                        <g id="db-cn-needle" style="transform-origin:140px 150px;transform:rotate(-90deg);transition:transform 0.6s cubic-bezier(0.25,1.5,0.5,1);">
+                            <line x1="140" y1="150" x2="140" y2="32"  stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="140" y1="150" x2="140" y2="162" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                        <circle cx="140" cy="150" r="5" fill="#1F2937"/>
+                    </svg>
+                    <div style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:600;color:#1F2937;" id="db-cn-score">—</div>
+                </div>
+                <div style="font-size:10px;color:var(--text-3);text-align:center;margin-top:4px;">Requested Budget (CN)</div>
+            </div>
+
+            <!-- PCN Gauge -->
+            <div style="display:flex;flex-direction:column;align-items:center;padding-bottom:20px;">
+                <!-- Green banner -->
+                <div style="width:100%;background:#16A34A;padding:7px 16px;display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;"></span>
+                    <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:#fff;">Approved Budget — PCN</span>
+                </div>
+                <div class="gauge-title-row">
+                    <span class="gauge-label" style="color:#16A34A;">PCN Approved</span>
+                    <span id="db-pcn-pill" class="gauge-pill gauge-pill-grey">—</span>
+                </div>
+                <div class="gauge-wrap" style="width:240px;height:138px;">
+                    <svg viewBox="0 0 280 155" style="width:240px;position:absolute;top:0;left:0;" xmlns="http://www.w3.org/2000/svg">
+                        <path id="db-pcn-redl"  d="M 140 150 L 15 150 A 125 125 0 0 1 140 25 L 140 75 A 75 75 0 0 0 65 150 Z" fill="#FCA5A5"/>
+                        <path id="db-pcn-amber" d="M 140 25 A 125 125 0 0 1 178.6 31.1 L 163.2 78.7 A 75 75 0 0 0 140 75 Z" fill="#FDE68A"/>
+                        <path id="db-pcn-green" d="M 178.6 31.1 A 125 125 0 0 1 241.2 76.5 L 200.7 105.9 A 75 75 0 0 0 163.2 78.7 Z" fill="#6EE7A0"/>
+                        <path id="db-pcn-redr"  d="M 241.2 76.5 A 125 125 0 0 1 265 150 L 215 150 A 75 75 0 0 0 200.7 105.9 Z" fill="#FCA5A5"/>
+                        <path d="M 15 150 A 125 125 0 0 1 265 150" fill="none" stroke="#D1D5DB" stroke-width="1.5"/>
+                        <path d="M 65 150 A 75 75 0 0 1 215 150"   fill="none" stroke="#D1D5DB" stroke-width="1"/>
+                        <line x1="140" y1="25"   x2="140"   y2="75"    stroke="#D1D5DB" stroke-width="1.2"/>
+                        <line x1="178.6" y1="31.1" x2="163.2" y2="78.7" stroke="#D1D5DB" stroke-width="1.2"/>
+                        <line x1="241.2" y1="76.5" x2="200.7" y2="105.9" stroke="#D1D5DB" stroke-width="1.2"/>
+                        <text x="10"  y="148" text-anchor="middle" font-size="9" fill="#9CA3AF">0</text>
+                        <text x="135" y="19"  text-anchor="middle" font-size="9" fill="#9CA3AF">0.75</text>
+                        <text x="184" y="24"  text-anchor="start"  font-size="9" fill="#9CA3AF">0.9</text>
+                        <text x="246" y="72"  text-anchor="start"  font-size="9" fill="#9CA3AF">1.2</text>
+                        <text x="268" y="148" text-anchor="middle" font-size="9" fill="#9CA3AF">1.5</text>
+                        <circle cx="140" cy="150" r="15" fill="white" stroke="#D1D5DB" stroke-width="1.5"/>
+                        <g id="db-pcn-needle" style="transform-origin:140px 150px;transform:rotate(-90deg);transition:transform 0.6s cubic-bezier(0.25,1.5,0.5,1);">
+                            <line x1="140" y1="150" x2="140" y2="32"  stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="140" y1="150" x2="140" y2="162" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                        <circle cx="140" cy="150" r="5" fill="#1F2937"/>
+                    </svg>
+                    <div style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:600;color:#1F2937;" id="db-pcn-score">—</div>
+                </div>
+                <div style="font-size:10px;color:var(--text-3);text-align:center;margin-top:4px;">Approved Budget (PCN)</div>
+            </div>
+
+            <!-- Shared legend -->
+            <div class="gauge-legend" style="margin-top:4px;padding:0 20px 16px;">
+                <span><span class="gauge-dot" style="background:#EF4444;"></span>At Risk &lt;0.75</span>
+                <span><span class="gauge-dot" style="background:#F59E0B;"></span>Monitoring 0.75–0.9</span>
+                <span><span class="gauge-dot" style="background:#16A34A;"></span>On Track 0.9–1.2</span>
+                <span><span class="gauge-dot" style="background:#EF4444;"></span>Over &gt;1.2</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2: CN Budget + PCN Budget -->
+    <div class="charts-row charts-row-2">
+        <div class="chart-card" style="border-left:3px solid var(--orange);">
+            <div class="chart-card-title">Requested Budget (CN)</div>
+            <div class="chart-card-sub">Discipline / Department View</div>
+            <div class="chart-container">
+                <canvas id="budget-cn-chart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card" style="border-left:3px solid #16A34A;">
+            <div class="chart-card-title">Approved Budget (PCN)</div>
+            <div class="chart-card-sub">Project Reality</div>
+            <div class="chart-container">
+                <canvas id="budget-pcn-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 3: Hours by Department + Project Progress -->
+    <div class="charts-row charts-row-2">
+        <div class="chart-card">
+            <div class="chart-card-title">Hours by Department</div>
+            <div class="chart-card-sub">Allocated vs booked</div>
+            <div class="chart-container">
+                <canvas id="dept-hours-chart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-card-title">Project Progress</div>
+            <div class="chart-card-sub">Activities by completion status</div>
+            <div class="chart-container">
+                <canvas id="progress-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Table -->
+    <div class="table-card">
+        <div class="table-card-header">Activity Breakdown</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>WBS Code</th>
+                        <th>Activity</th>
+                        <th class="r">Budget</th>
+                        <th class="r">Actual</th>
+                        <th class="r">% Complete</th>
+                        <th class="r">Forecast</th>
+                        <th class="r">Variance</th>
+                    </tr>
+                </thead>
+                <tbody id="activity-tbody">
+                    <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-3);">Select a project to view activities</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+    <script>
+        // ── SharePoint Flow URLs (same as project-deliverables.html) ──────────
+        const FLOW_FETCH           = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/435eaf0dafc2471b892cfa94616f230c/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=P7uq5ws8SzgiDHBr9fNvIu1ZYBweGrwPFmvqIjVUZeY'
+        const FLOW_DELIV_FETCH     = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/291c7482e45d479384cac7481311d381/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=1hwNGVAaeGa4YYdG8CkgGxqLgSwD2bOxETIQF061NV8'
+        const FLOW_DELIV_FETCH_BOOKED = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/65595ca299b14339a76779e1596c547c/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=1svxaF8TEcPpmger8V5Afr0P6XODetd9VRlRAW1rQeY'
+
+        // ── State ──────────────────────────────────────────────────────────────
+        let allProjects      = [];   // raw project list from FLOW_FETCH
+        let currentProjectData = []; // deliverable rows for selected project (with booked hrs merged)
+        let filteredData     = [];
+        let charts           = {};
+        let dataLastUpdated  = '';
+
+        // ── Robust JSON parser (handles double-encoded PA responses) ───────────
+        function parseFlowResponse(rawText) {
+            let txt = rawText.trim();
+            let parsed;
+            try { parsed = JSON.parse(txt); } catch(e) {
+                throw new Error('Response not valid JSON: ' + rawText.slice(0, 120));
+            }
+            if (typeof parsed === 'string') {
+                try { parsed = JSON.parse(parsed); } catch(e) {}
+            }
+            return Array.isArray(parsed) ? parsed : (parsed.value || parsed.body?.value || parsed.items || []);
+        }
+
+        // ── Build the combined ProjectNo string (matches deliverables.html) ───
+        function buildProjectNo(p) {
+            return `${p.Title} - ${p.Client} - ${p.Project_Name}`;
+        }
+
+        // ── Initialise: load project list on page load ─────────────────────────
+        document.addEventListener('DOMContentLoaded', async function() {
+            const select = document.getElementById('project-select');
+            select.innerHTML = '<option value="">Loading projects...</option>';
+            document.getElementById('data-updated').textContent = 'Loading live data from SharePoint...';
+
+            try {
+                const res = await fetch(FLOW_FETCH, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                if (!res.ok) throw new Error(`Project list flow returned ${res.status}`);
+                const rawText = await res.text();
+                const rows = parseFlowResponse(rawText);
+                allProjects = rows.map(p => ({
+                    ...p,
+                    Phase:  p.Phase?.Value  || p.Phase  || '',
+                    Status: p.Status?.Value || p.Status || ''
+                })).filter(p => p.Title);
+
+                allProjects.sort((a, b) => (a.Title || '').localeCompare(b.Title || ''));
+
+                select.innerHTML = '<option value="">Select a project...</option>';
+                allProjects.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.Title;                          // keyed by Title (project no)
+                    opt.textContent = `${p.Title} — ${p.Client || ''} — ${p.Project_Name || ''}`;
+                    select.appendChild(opt);
+                });
+
+                console.log('[Dashboard] Loaded', allProjects.length, 'projects');
+
+                // Auto-select first project
+                if (allProjects.length > 0) {
+                    select.value = allProjects[0].Title;
+                    await loadProjectData();
+                }
+            } catch (e) {
+                console.error('[Dashboard] Failed to load project list:', e);
+                select.innerHTML = '<option value="">⚠ Failed to load projects</option>';
+                document.getElementById('data-updated').textContent = '⚠ Could not connect to SharePoint';
+            }
+        });
+
+        // ── Load deliverables + booked hours for selected project ─────────────
+        async function loadProjectData() {
+            const titleKey = document.getElementById('project-select').value;
+            if (!titleKey) return;
+
+            const proj = allProjects.find(p => p.Title === titleKey);
+            if (!proj) return;
+
+            const combinedNo = buildProjectNo(proj);
+            document.getElementById('data-updated').textContent = '⏳ Loading deliverables...';
+            console.log('[Dashboard] Loading project:', combinedNo);
+
+            try {
+                // ── Step 1: fetch deliverable rows (budgets + APC) ────────────
+                const delivRes = await fetch(FLOW_DELIV_FETCH, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ProjectNo: combinedNo })
+                });
+                if (!delivRes.ok) throw new Error(`Deliverables flow returned ${delivRes.status}`);
+                const delivRaw = await delivRes.text();
+                const delivItems = parseFlowResponse(delivRaw);
+                console.log('[Dashboard] Deliverable rows:', delivItems.length);
+
+                // Map to normalised row objects (same field names as projectdata.js used)
+                currentProjectData = delivItems.map(r => {
+                    const orig = parseFloat(r.Original_Budget ?? r.OriginalBudget ?? 0) || 0;
+                    const cn   = parseFloat(r.CN_Budget      ?? r.CNBudget      ?? 0) || 0;
+                    const pcn  = parseFloat(r.PCN_Budget     ?? r.PCNBudget     ?? 0) || 0;
+                    const apc  = Math.min(Math.max(parseFloat(r.APC_Input ?? r.APC ?? 0) || 0, 0), 1);
+                    const allocated = orig + cn;  // same as deliverables.html calcRow()
+                    // Compute forecast line-by-line (will be overwritten after booked hrs load)
+                    const forecast = allocated * (1 - apc); // placeholder; booked added below
+                    return {
+                        wbsCode:        r.WBSCode        || r.WBSCodes || '',
+                        activity:       r.Activity       || '',
+                        originalBudget: orig,
+                        cnBudget:       cn,
+                        pcnBudget:      pcn,
+                        pcnNo:          r.PCN_No         || '',
+                        apcInput:       apc,
+                        forecastHtg:    parseFloat(r.Forecast_HTG ?? 0) || 0,
+                        allocated:      allocated,
+                        booked:         0,   // filled in Step 2
+                        apc:            apc,
+                        forecast:       0,   // recalculated after booked hrs
+                        workToGo:       0,
+                    };
+                });
+
+                // ── Step 2: fetch booked hours ────────────────────────────────
+                document.getElementById('data-updated').textContent = '⏳ Loading booked hours...';
+                const bookedRes = await fetch(FLOW_DELIV_FETCH_BOOKED, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ProjectNo: combinedNo })
+                });
+                if (!bookedRes.ok) throw new Error(`Booked hours flow returned ${bookedRes.status}`);
+                const bookedRaw = await bookedRes.text();
+                const bookedItems = parseFlowResponse(bookedRaw);
+                console.log('[Dashboard] Booked hour entries:', bookedItems.length);
+
+                // Build booked map keyed by WBSCode||Activity (same as deliverables.html)
+                const bookedByWbsAct = {};
+                const bookedByAct    = {};
+                bookedItems.forEach(item => {
+                    const act = (item.Activity  || '').trim();
+                    const wbs = (item.WBSCode   || '').trim();
+                    const hrs = parseFloat(item.Hours) || 0;
+                    if (act) bookedByAct[act] = (bookedByAct[act] || 0) + hrs;
+                    if (wbs && act) {
+                        const key = wbs + '||' + act;
+                        bookedByWbsAct[key] = (bookedByWbsAct[key] || 0) + hrs;
+                    }
+                });
+
+                // Merge booked hours — mirror calcRow() from project-deliverables.html exactly
+                currentProjectData.forEach(r => {
+                    const key = (r.wbsCode || '').trim() + '||' + (r.activity || '').trim();
+                    r.booked  = bookedByWbsAct[key] || bookedByAct[(r.activity || '').trim()] || 0;
+
+                    // APC auto-fill: if no APC entered but hours booked, use min(booked/allocated, 0.25)
+                    let apc = r.apcInput;
+                    if (apc === 0 && r.allocated > 0 && r.booked > 0) {
+                        apc = Math.min(r.booked / r.allocated, 0.25);
+                    }
+                    apc = Math.min(Math.max(apc, 0), 1);
+                    r.apc = apc;
+
+                    // Three-branch forecast — matches deliverables calcRow()
+                    if (apc >= 1) {
+                        r.forecast = r.booked;
+                    } else if (apc >= 0.8 && r.forecastHtg > 0) {
+                        r.forecast = r.booked + r.forecastHtg;
+                    } else {
+                        r.forecast = r.allocated * (1 - apc) + r.booked;
+                    }
+                    r.workToGo = r.forecast - r.booked;
+                });
+
+                // Timestamp
+                const now = new Date();
+                dataLastUpdated = now.toLocaleString('en-IE', {
+                    year: 'numeric', month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+                document.getElementById('data-updated').textContent = `Live from SharePoint — refreshed ${dataLastUpdated}`;
+
+                // ── Render ────────────────────────────────────────────────────
+                populateDeptFilter(currentProjectData);
+                document.getElementById('dept-filter').value = '';
+                applyDeptFilter();
+
+            } catch(e) {
+                console.error('[Dashboard] loadProjectData error:', e);
+                document.getElementById('data-updated').textContent = '⚠ Failed to load data: ' + e.message;
+            }
+        }
+
+        // Extract department from WBSCode (middle part between dashes)
+        function extractDept(wbsCode) {
+            if (!wbsCode) return 'Other';
+            // Format: "PR01 - Process - Non Deliverables"
+            // Extract "Process" (the part between the dashes)
+            const parts = wbsCode.split(' - ');
+            const dept = parts.length >= 2 ? parts[1].trim() : 'Other';
+            // Normalize to handle case variations
+            return dept;
+        }
+
+        // Populate department filter dropdown
+        function populateDeptFilter(data) {
+            const departments = [...new Set(data.map(d => extractDept(d.wbsCode)))].filter(Boolean).sort();
+
+            const select = document.getElementById('dept-filter');
+            select.innerHTML = '<option value="">All Departments</option>';
+            
+            departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept;
+                option.textContent = dept;
+                select.appendChild(option);
+            });
+        }
+
+        // Apply department filter
+        function applyDeptFilter() {
+            const selectedDept = document.getElementById('dept-filter').value;
+
+            if (selectedDept === '') {
+                // Show all departments
+                filteredData = currentProjectData;
+            } else {
+                // Filter by selected department
+                filteredData = currentProjectData.filter(d => {
+                    const dept = extractDept(d.wbsCode);
+                    return dept === selectedDept;
+                });
+            }
+
+            console.log('Filtered by department:', selectedDept || 'All', ':', filteredData.length, 'activities');
+
+            updateKPIs(filteredData);
+            updateCharts(filteredData);
+            updateActivityTable(filteredData);
+        }
+
+        // ── Dual Efficiency Gauges (CN + PCN) ─────────────────────────────────
+        function updateDashboardGauge(cnVal, pcnVal) {
+            function setGauge(prefix, v) {
+                const needle = document.getElementById(prefix + '-needle');
+                const score  = document.getElementById(prefix + '-score');
+                const pill   = document.getElementById(prefix + '-pill');
+                if (!needle) return;
+
+                const zones = {
+                    redl:  { id: prefix + '-redl',  solid: '#EF4444', faded: '#FCA5A5' },
+                    amber: { id: prefix + '-amber',  solid: '#F59E0B', faded: '#FDE68A' },
+                    green: { id: prefix + '-green',  solid: '#16A34A', faded: '#6EE7A0' },
+                    redr:  { id: prefix + '-redr',   solid: '#EF4444', faded: '#FCA5A5' },
+                };
+
+                if (v === null || isNaN(v) || v === 0) {
+                    score.textContent = '—';
+                    pill.textContent = '—';
+                    pill.className = 'gauge-pill gauge-pill-grey';
+                    needle.style.transform = 'rotate(-90deg)';
+                    Object.values(zones).forEach(z => document.getElementById(z.id)?.setAttribute('fill', z.faded));
+                    return;
+                }
+
+                const svgRot = 90 - 180 + (Math.min(Math.max(v, 0), 1.5) / 1.5) * 180;
+                needle.style.transform = `rotate(${svgRot}deg)`;
+                score.textContent = v.toFixed(2);
+
+                let activeZone, pillClass, pillText;
+                if (v > 1.2)        { activeZone = 'redr';  pillClass = 'gauge-pill-red';   pillText = 'Over Budget'; }
+                else if (v >= 0.9)  { activeZone = 'green'; pillClass = 'gauge-pill-green'; pillText = 'On Track'; }
+                else if (v >= 0.75) { activeZone = 'amber'; pillClass = 'gauge-pill-amber'; pillText = 'Monitoring'; }
+                else                { activeZone = 'redl';  pillClass = 'gauge-pill-red';   pillText = 'At Risk'; }
+
+                pill.textContent = pillText;
+                pill.className = 'gauge-pill ' + pillClass;
+                Object.entries(zones).forEach(([key, z]) => {
+                    document.getElementById(z.id)?.setAttribute('fill', key === activeZone ? z.solid : z.faded);
+                });
+            }
+
+            setGauge('db-cn',  cnVal);
+            setGauge('db-pcn', pcnVal);
+        }
+
+        // Update KPI cards
+        function updateKPIs(data) {
+            const totalOriginalBudget = data.reduce((sum, d) => sum + d.originalBudget, 0);
+            const totalCNBudget = data.reduce((sum, d) => sum + d.cnBudget, 0);
+            const totalPCNBudget = data.reduce((sum, d) => sum + d.pcnBudget, 0);
+            const totalBooked = data.reduce((sum, d) => sum + d.booked, 0);
+            
+            // Calculate CN Budget KPIs (Requested/Department View)
+            const cnTotalBudget = totalOriginalBudget + totalCNBudget;
+            
+            // Calculate Earned Hours line by line: Σ(Total Budget × APC)
+            const cnTotalEarnedHours = data.reduce((sum, d) => {
+                const lineBudget = d.originalBudget + d.cnBudget;
+                return sum + (lineBudget * d.apc);
+            }, 0);
+            
+            // Average APC = Total Earned Hours / Total Budget
+            let cnWeightedAPC = 0;
+            if (cnTotalBudget > 0) {
+                cnWeightedAPC = cnTotalEarnedHours / cnTotalBudget;
+            }
+            
+            // CN Efficiency = Total Earned Hours / Total Booked
+            let cnEfficiency = 0;
+            if (totalBooked > 0) {
+                cnEfficiency = cnTotalEarnedHours / totalBooked;
+            }
+
+            // CN Efficiency color
+            let cnEfficiencyColor = '#6b7280';
+            if (cnEfficiency >= 0.9 && cnEfficiency <= 1.2) {
+                cnEfficiencyColor = '#10b981';
+            } else if (cnEfficiency >= 0.75 && cnEfficiency < 0.9) {
+                cnEfficiencyColor = '#f59e0b';
+            } else if (cnEfficiency > 0) {
+                cnEfficiencyColor = '#ef4444';
+            }
+            
+            // CN Project Forecast = CN Total Budget × (1 - Average APC) + Hours Booked
+            const cnForecast = cnTotalBudget * (1 - cnWeightedAPC) + totalBooked;
+            
+            // CN Work to Go = CN Forecast - Hours Booked
+            const cnWorkToGo = cnForecast - totalBooked;
+
+            // Update CN KPIs
+            document.getElementById('kpi-cn-original-budget').textContent = totalOriginalBudget.toFixed(0);
+            document.getElementById('kpi-cn-budget').textContent = totalCNBudget.toFixed(0);
+            document.getElementById('kpi-cn-total-budget').textContent = cnTotalBudget.toFixed(0);
+            document.getElementById('kpi-cn-booked').textContent = totalBooked.toFixed(0);
+            document.getElementById('kpi-cn-complete').textContent = (cnWeightedAPC * 100).toFixed(0) + '%';
+            document.getElementById('kpi-cn-efficiency').textContent = cnEfficiency.toFixed(2);
+            document.getElementById('kpi-cn-efficiency').style.color = cnEfficiencyColor;
+            document.getElementById('kpi-cn-forecast').textContent = cnForecast.toFixed(0);
+            document.getElementById('kpi-cn-worktogo').textContent = cnWorkToGo.toFixed(0);
+            
+            // Calculate PCN Budget KPIs (Approved/Project Reality)
+            // NEW LOGIC: Exclude APC for unapproved CN lines (CN > 0 && PCN = 0)
+            // Their booked hours still count, but forecast uses CN budget per-line
+            const pcnTotalBudget = totalOriginalBudget + totalPCNBudget;
+            
+            // Separate approved scope from unapproved CN scope
+            let pcnApprovedBudget = 0;
+            let pcnApprovedBooked = 0;
+            let pcnApprovedEarned = 0;
+            let pcnUnapprovedCNForecast = 0;
+            
+            data.forEach(d => {
+                if (d.cnBudget > 0 && d.pcnBudget === 0) {
+                    // Unapproved CN line: exclude from APC/earned, calculate forecast using CN budget
+                    const cnLineForecast = (d.apc >= 1) ? d.booked : d.cnBudget * (1 - d.apc) + d.booked;
+                    pcnUnapprovedCNForecast += cnLineForecast;
+                } else {
+                    // Original or approved PCN line: include in APC calculation
+                    const lineBudget = d.originalBudget + d.pcnBudget;
+                    pcnApprovedBudget += lineBudget;
+                    pcnApprovedBooked += d.booked;
+                    pcnApprovedEarned += lineBudget * d.apc;
+                }
+            });
+            
+            // Average APC = Earned from approved lines only / Approved budget only
+            let pcnWeightedAPC = 0;
+            if (pcnApprovedBudget > 0) {
+                pcnWeightedAPC = pcnApprovedEarned / pcnApprovedBudget;
+            }
+            
+            // PCN Efficiency = Approved Earned Hours / Total Booked (all lines)
+            let pcnEfficiency = 0;
+            if (totalBooked > 0) {
+                pcnEfficiency = pcnApprovedEarned / totalBooked;
+            }
+
+            // PCN Efficiency color
+            let pcnEfficiencyColor = '#6b7280';
+            if (pcnEfficiency >= 0.9 && pcnEfficiency <= 1.2) {
+                pcnEfficiencyColor = '#10b981';
+            } else if (pcnEfficiency >= 0.75 && pcnEfficiency < 0.9) {
+                pcnEfficiencyColor = '#f59e0b';
+            } else if (pcnEfficiency > 0) {
+                pcnEfficiencyColor = '#ef4444';
+            }
+            
+            // PCN Forecast = Approved scope forecast + Unapproved CN scope forecast
+            const pcnApprovedForecast = (pcnWeightedAPC >= 1) ? pcnApprovedBooked : pcnApprovedBudget * (1 - pcnWeightedAPC) + pcnApprovedBooked;
+            const pcnForecast = pcnApprovedForecast + pcnUnapprovedCNForecast;
+            
+            // PCN Work to Go = PCN Forecast - Hours Booked
+            const pcnWorkToGo = pcnForecast - totalBooked;
+
+            // Update PCN KPIs
+            document.getElementById('kpi-pcn-original-budget').textContent = totalOriginalBudget.toFixed(0);
+            document.getElementById('kpi-pcn-budget').textContent = totalPCNBudget.toFixed(0);
+            document.getElementById('kpi-pcn-total-budget').textContent = pcnTotalBudget.toFixed(0);
+            document.getElementById('kpi-pcn-booked').textContent = totalBooked.toFixed(0);
+            document.getElementById('kpi-pcn-complete').textContent = (pcnWeightedAPC * 100).toFixed(0) + '%';
+            document.getElementById('kpi-pcn-efficiency').textContent = pcnEfficiency.toFixed(2);
+            document.getElementById('kpi-pcn-efficiency').style.color = pcnEfficiencyColor;
+            document.getElementById('kpi-pcn-forecast').textContent = pcnForecast.toFixed(0);
+            document.getElementById('kpi-pcn-worktogo').textContent = pcnWorkToGo.toFixed(0);
+
+            // Update both efficiency gauges
+            updateDashboardGauge(
+                cnEfficiency  > 0 ? cnEfficiency  : null,
+                pcnEfficiency > 0 ? pcnEfficiency : null
+            );
+        }
+
+        // Update all charts
+        function updateCharts(data) {
+            updateDeptHoursChart(data);
+            updateProgressChart(data);
+            updateBudgetCNChart(data);
+            updateBudgetPCNChart(data);
+            updateEfficiencyChart(data);
+        }
+
+        // Department Hours Chart
+        function updateDeptHoursChart(data) {
+            const deptData = {};
+            data.forEach(d => {
+                const dept = extractDept(d.wbsCode);
+                if (!deptData[dept]) {
+                    deptData[dept] = { allocated: 0, booked: 0 };
+                }
+                deptData[dept].allocated += d.allocated;
+                deptData[dept].booked += d.booked;
+            });
+
+            const labels = Object.keys(deptData).sort();
+            const allocated = labels.map(l => deptData[l].allocated);
+            const booked = labels.map(l => deptData[l].booked);
+
+            if (charts.deptHours) charts.deptHours.destroy();
+            
+            const ctx = document.getElementById('dept-hours-chart').getContext('2d');
+            charts.deptHours = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Allocated',
+                            data: allocated,
+                            backgroundColor: '#e8612a',
+                        },
+                        {
+                            label: 'Booked',
+                            data: booked,
+                            backgroundColor: '#3b82f6',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 25 } },
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                },
+                plugins: [{
+                    id: 'deptHoursLabels',
+                    afterDatasetsDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        chart.data.datasets.forEach(function(dataset, i) {
+                            const meta = chart.getDatasetMeta(i);
+                            if (!meta.hidden) {
+                                meta.data.forEach(function(element, index) {
+                                    ctx.fillStyle = '#1f2937';
+                                    ctx.font = 'bold 11px sans-serif';
+                                    ctx.textAlign = 'center';
+                                    ctx.textBaseline = 'bottom';
+                                    
+                                    const value = dataset.data[index];
+                                    const label = Math.round(value).toString();
+                                    const x = element.x;
+                                    const y = element.y - 5;
+                                    
+                                    ctx.fillText(label, x, y);
+                                });
+                            }
+                        });
+                    }
+                }]
+            });
+        }
+
+        // Progress Chart (Pie)
+        function updateProgressChart(data) {
+            const notStarted = data.filter(d => d.apc === 0).length;
+            const inProgress = data.filter(d => d.apc > 0 && d.apc < 1).length;
+            const complete = data.filter(d => d.apc >= 1).length;
+
+            if (charts.progress) charts.progress.destroy();
+            
+            const ctx = document.getElementById('progress-chart').getContext('2d');
+            charts.progress = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Not Started', 'In Progress', 'Complete'],
+                    datasets: [{
+                        data: [notStarted, inProgress, complete],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+        }
+
+        // Budget Chart
+        // CN Budget Chart (Requested) - Stacked Bar
+        function updateBudgetCNChart(data) {
+            const deptData = {};
+            data.forEach(d => {
+                const dept = extractDept(d.wbsCode);
+                if (!deptData[dept]) {
+                    deptData[dept] = { original: 0, cn: 0, booked: 0, forecast: 0 };
+                }
+                deptData[dept].original += d.originalBudget;
+                deptData[dept].cn += d.cnBudget;
+                deptData[dept].booked += d.booked;
+                // Calculate forecast for this department line by line
+                const lineBudget = d.originalBudget + d.cnBudget;
+                const lineForecast = lineBudget * (1 - d.apc) + d.booked;
+                deptData[dept].forecast += lineForecast;
+            });
+
+            const labels = Object.keys(deptData).sort();
+            const original = labels.map(l => deptData[l].original);
+            const cn = labels.map(l => deptData[l].cn);
+            const booked = labels.map(l => deptData[l].booked);
+            const forecast = labels.map(l => deptData[l].forecast);
+
+            if (charts.budgetCN) charts.budgetCN.destroy();
+            
+            const ctx = document.getElementById('budget-cn-chart').getContext('2d');
+            charts.budgetCN = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Original Budget',
+                            data: original,
+                            backgroundColor: '#9ca3af',
+                            stack: 'budget'
+                        },
+                        {
+                            label: 'CN Budget',
+                            data: cn,
+                            backgroundColor: '#a855f7',
+                            stack: 'budget'
+                        },
+                        {
+                            label: 'Booked',
+                            data: booked,
+                            backgroundColor: '#3b82f6',
+                            stack: 'actual'
+                        },
+                        {
+                            label: 'Forecast',
+                            data: forecast,
+                            backgroundColor: '#6366f1',
+                            stack: 'forecast'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 25 } },
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        x: { stacked: true },
+                        y: { 
+                            stacked: true,
+                            beginAtZero: true 
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'budgetCNLabels',
+                    afterDatasetsDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        ctx.font = 'bold 11px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillStyle = '#1f2937';
+                        
+                        // Show total for stacked budget bar (Original + CN) - only if both visible
+                        chart.data.labels.forEach((label, index) => {
+                            const originalMeta = chart.getDatasetMeta(0);
+                            const cnMeta = chart.getDatasetMeta(1);
+                            
+                            if (!originalMeta.hidden && !cnMeta.hidden) {
+                                const cnBar = cnMeta.data[index];
+                                const total = original[index] + cn[index];
+                                
+                                if (total > 0) {
+                                    ctx.fillText(Math.round(total).toString(), cnBar.x, cnBar.y - 5);
+                                }
+                            } else if (!originalMeta.hidden && cnMeta.hidden) {
+                                // Show just Original value if CN is hidden
+                                const originalBar = originalMeta.data[index];
+                                if (original[index] > 0) {
+                                    ctx.fillText(Math.round(original[index]).toString(), originalBar.x, originalBar.y - 5);
+                                }
+                            } else if (originalMeta.hidden && !cnMeta.hidden) {
+                                // Show just CN value if Original is hidden
+                                const cnBar = cnMeta.data[index];
+                                if (cn[index] > 0) {
+                                    ctx.fillText(Math.round(cn[index]).toString(), cnBar.x, cnBar.y - 5);
+                                }
+                            }
+                        });
+                        
+                        // Show values for Booked and Forecast - only if visible
+                        [2, 3].forEach(datasetIndex => {
+                            const meta = chart.getDatasetMeta(datasetIndex);
+                            if (!meta.hidden) {
+                                meta.data.forEach((bar, index) => {
+                                    const value = chart.data.datasets[datasetIndex].data[index];
+                                    if (value > 0) {
+                                        ctx.fillText(Math.round(value).toString(), bar.x, bar.y - 5);
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }]
+            });
+        }
+
+        // PCN Budget Chart (Approved) - Stacked Bar
+        function updateBudgetPCNChart(data) {
+            const deptData = {};
+            data.forEach(d => {
+                const dept = extractDept(d.wbsCode);
+                if (!deptData[dept]) {
+                    deptData[dept] = { original: 0, pcn: 0, booked: 0, forecast: 0 };
+                }
+                deptData[dept].original += d.originalBudget;
+                deptData[dept].pcn += d.pcnBudget;
+                deptData[dept].booked += d.booked;
+                // NEW: Calculate forecast differently for unapproved CN lines
+                if (d.cnBudget > 0 && d.pcnBudget === 0) {
+                    // Unapproved CN: forecast using CN budget
+                    const lineForecast = (d.apc >= 1) ? d.booked : d.cnBudget * (1 - d.apc) + d.booked;
+                    deptData[dept].forecast += lineForecast;
+                } else {
+                    // Original or approved PCN: normal calc
+                    const lineBudget = d.originalBudget + d.pcnBudget;
+                    const lineForecast = (d.apc >= 1) ? d.booked : lineBudget * (1 - d.apc) + d.booked;
+                    deptData[dept].forecast += lineForecast;
+                }
+            });
+
+            const labels = Object.keys(deptData).sort();
+            const original = labels.map(l => deptData[l].original);
+            const pcn = labels.map(l => deptData[l].pcn);
+            const booked = labels.map(l => deptData[l].booked);
+            const forecast = labels.map(l => deptData[l].forecast);
+
+            if (charts.budgetPCN) charts.budgetPCN.destroy();
+            
+            const ctx = document.getElementById('budget-pcn-chart').getContext('2d');
+            charts.budgetPCN = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Original Budget',
+                            data: original,
+                            backgroundColor: '#9ca3af',
+                            stack: 'budget'
+                        },
+                        {
+                            label: 'PCN Budget',
+                            data: pcn,
+                            backgroundColor: '#10b981',
+                            stack: 'budget'
+                        },
+                        {
+                            label: 'Booked',
+                            data: booked,
+                            backgroundColor: '#3b82f6',
+                            stack: 'actual'
+                        },
+                        {
+                            label: 'Forecast',
+                            data: forecast,
+                            backgroundColor: '#6366f1',
+                            stack: 'forecast'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 25 } },
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        x: { stacked: true },
+                        y: { 
+                            stacked: true,
+                            beginAtZero: true 
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'budgetPCNLabels',
+                    afterDatasetsDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        ctx.font = 'bold 11px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillStyle = '#1f2937';
+                        
+                        // Show total for stacked budget bar (Original + PCN) - only if both visible
+                        chart.data.labels.forEach((label, index) => {
+                            const originalMeta = chart.getDatasetMeta(0);
+                            const pcnMeta = chart.getDatasetMeta(1);
+                            
+                            if (!originalMeta.hidden && !pcnMeta.hidden) {
+                                const pcnBar = pcnMeta.data[index];
+                                const total = original[index] + pcn[index];
+                                
+                                if (total > 0) {
+                                    ctx.fillText(Math.round(total).toString(), pcnBar.x, pcnBar.y - 5);
+                                }
+                            } else if (!originalMeta.hidden && pcnMeta.hidden) {
+                                // Show just Original value if PCN is hidden
+                                const originalBar = originalMeta.data[index];
+                                if (original[index] > 0) {
+                                    ctx.fillText(Math.round(original[index]).toString(), originalBar.x, originalBar.y - 5);
+                                }
+                            } else if (originalMeta.hidden && !pcnMeta.hidden) {
+                                // Show just PCN value if Original is hidden
+                                const pcnBar = pcnMeta.data[index];
+                                if (pcn[index] > 0) {
+                                    ctx.fillText(Math.round(pcn[index]).toString(), pcnBar.x, pcnBar.y - 5);
+                                }
+                            }
+                        });
+                        
+                        // Show values for Booked and Forecast - only if visible
+                        [2, 3].forEach(datasetIndex => {
+                            const meta = chart.getDatasetMeta(datasetIndex);
+                            if (!meta.hidden) {
+                                meta.data.forEach((bar, index) => {
+                                    const value = chart.data.datasets[datasetIndex].data[index];
+                                    if (value > 0) {
+                                        ctx.fillText(Math.round(value).toString(), bar.x, bar.y - 5);
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }]
+            });
+        }
+
+        // Efficiency Chart
+        function updateEfficiencyChart(data) {
+            const deptData = {};
+            data.forEach(d => {
+                const dept = extractDept(d.wbsCode);
+                if (!deptData[dept]) {
+                    deptData[dept] = { 
+                        cnEarned: 0, 
+                        pcnEarned: 0, 
+                        booked: 0 
+                    };
+                }
+                // CN Earned = (Original + CN) × APC
+                const cnBudget = d.originalBudget + d.cnBudget;
+                deptData[dept].cnEarned += (cnBudget * d.apc);
+                
+                // PCN Earned: exclude unapproved CN lines (CN > 0 && PCN = 0)
+                if (!(d.cnBudget > 0 && d.pcnBudget === 0)) {
+                    const pcnBudget = d.originalBudget + d.pcnBudget;
+                    deptData[dept].pcnEarned += (pcnBudget * d.apc);
+                }
+                
+                deptData[dept].booked += d.booked;
+            });
+
+            const labels = Object.keys(deptData).sort();
+            
+            // Calculate CN Efficiency
+            const cnEfficiency = labels.map(l => {
+                const d = deptData[l];
+                if (d.booked > 0) {
+                    return (d.cnEarned / d.booked);
+                } else if (d.cnEarned === 0) {
+                    return 0;
+                } else {
+                    return 1;
+                }
+            });
+            
+            // Calculate PCN Efficiency
+            const pcnEfficiency = labels.map(l => {
+                const d = deptData[l];
+                if (d.booked > 0) {
+                    return (d.pcnEarned / d.booked);
+                } else if (d.pcnEarned === 0) {
+                    return 0;
+                } else {
+                    return 1;
+                }
+            });
+
+            // Color code CN efficiency - solid colors (rgba with alpha = 1.0)
+            const cnColors = cnEfficiency.map(e => {
+                if (e === 0) return 'rgba(148, 163, 184, 1.0)';      // Gray
+                if (e >= 0.9 && e <= 1.2) return 'rgba(16, 185, 129, 1.0)';  // Green
+                if (e >= 0.75 && e < 0.9) return 'rgba(245, 158, 11, 1.0)';  // Amber
+                return 'rgba(239, 68, 68, 1.0)';                     // Red
+            });
+            
+            // Color code PCN efficiency - semi-transparent (rgba with alpha = 0.6)
+            const pcnColors = pcnEfficiency.map(e => {
+                if (e === 0) return 'rgba(148, 163, 184, 0.6)';      // Gray 60%
+                if (e >= 0.9 && e <= 1.2) return 'rgba(16, 185, 129, 0.6)';  // Green 60%
+                if (e >= 0.75 && e < 0.9) return 'rgba(245, 158, 11, 0.6)';  // Amber 60%
+                return 'rgba(239, 68, 68, 0.6)';                     // Red 60%
+            });
+
+            if (charts.efficiency) charts.efficiency.destroy();
+            
+            const ctx = document.getElementById('efficiency-chart').getContext('2d');
+            charts.efficiency = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'CN Efficiency (Requested)',
+                            data: cnEfficiency,
+                            backgroundColor: cnColors,
+                            borderColor: 'transparent',
+                            borderWidth: 0
+                        },
+                        {
+                            label: 'PCN Efficiency (Approved)',
+                            data: pcnEfficiency,
+                            backgroundColor: pcnColors,
+                            borderColor: 'transparent',
+                            borderWidth: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 25 } },
+                    plugins: {
+                        legend: { 
+                            position: 'top',
+                            onClick: function(e, legendItem, legend) {
+                                const index = legendItem.datasetIndex;
+                                const ci = legend.chart;
+                                const meta = ci.getDatasetMeta(index);
+
+                                // Toggle visibility
+                                meta.hidden = meta.hidden === null ? !ci.data.datasets[index].hidden : null;
+
+                                // Rerender the chart
+                                ci.update();
+                            },
+                            labels: {
+                                usePointStyle: true,
+                                generateLabels: function(chart) {
+                                    return [
+                                        {
+                                            text: 'CN Efficiency (Requested) - Solid',
+                                            fillStyle: 'rgba(16, 185, 129, 1.0)', // Solid green sample
+                                            strokeStyle: 'rgba(16, 185, 129, 1.0)',
+                                            lineWidth: 0,
+                                            pointStyle: 'rect',
+                                            datasetIndex: 0,
+                                            hidden: chart.getDatasetMeta(0).hidden
+                                        },
+                                        {
+                                            text: 'PCN Efficiency (Approved) - Lighter',
+                                            fillStyle: 'rgba(16, 185, 129, 0.6)', // Transparent green sample
+                                            strokeStyle: 'rgba(16, 185, 129, 0.6)',
+                                            lineWidth: 0,
+                                            pointStyle: 'rect',
+                                            datasetIndex: 1,
+                                            hidden: chart.getDatasetMeta(1).hidden
+                                        }
+                                    ];
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    return label + ': ' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            max: 2.0,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1);
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'customLabels',
+                    afterDatasetsDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        // Only show labels for visible datasets
+                        chart.data.datasets.forEach(function(dataset, i) {
+                            const meta = chart.getDatasetMeta(i);
+                            if (!meta.hidden) {
+                                meta.data.forEach(function(element, index) {
+                                    ctx.fillStyle = '#1f2937';
+                                    ctx.font = 'bold 11px sans-serif';
+                                    ctx.textAlign = 'center';
+                                    ctx.textBaseline = 'bottom';
+                                    
+                                    const value = dataset.data[index];
+                                    const label = value.toFixed(2);
+                                    const x = element.x;
+                                    const y = element.y - 3;
+                                    
+                                    ctx.fillText(label, x, y);
+                                });
+                            }
+                        });
+                    }
+                }]
+            });
+        }
+
+        // Update activity table
+        function updateActivityTable(data) {
+            const tbody = document.getElementById('activity-tbody');
+            tbody.innerHTML = '';
+
+            // Sort by department, then WBS
+            const sorted = data.sort((a, b) => {
+                const deptA = extractDept(a.wbsCode);
+                const deptB = extractDept(b.wbsCode);
+                if (deptA !== deptB) return deptA.localeCompare(deptB);
+                return (a.wbsCode || '').localeCompare(b.wbsCode || '');
+            });
+
+            let currentDept = '';
+            sorted.forEach(row => {
+                const dept = extractDept(row.wbsCode);
+                
+                // Add department header
+                if (dept !== currentDept) {
+                    const deptHeader = document.createElement('tr');
+                    deptHeader.className = 'dept-header';
+                    deptHeader.innerHTML = `<td colspan="7">${dept}</td>`;
+                    tbody.appendChild(deptHeader);
+                    currentDept = dept;
+                }
+
+                // Add activity row
+                const tr = document.createElement('tr');
+                const variance = row.forecast - row.allocated;
+                const varianceClass = variance > 0 ? 'var-pos' : variance < 0 ? 'var-neg' : '';
+                
+                tr.innerHTML = `
+                    <td style="font-family:monospace;font-size:12px;color:var(--text-2)">${row.wbsCode || '-'}</td>
+                    <td>${row.activity || '-'}</td>
+                    <td class="td-r">${row.allocated.toFixed(1)}</td>
+                    <td class="td-r" style="color:#2563EB;font-weight:700">${row.booked.toFixed(1)}</td>
+                    <td class="td-r">${(row.apc * 100).toFixed(0)}%</td>
+                    <td class="td-r" style="color:var(--orange);font-weight:700">${row.forecast.toFixed(1)}</td>
+                    <td class="td-r ${varianceClass}">${variance > 0 ? '+' : ''}${variance.toFixed(1)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+    
+    <script>
+        // ── PDF Export ─────────────────────────────────────────────────────────
+        async function exportToPDF(includeActivityBreakdown = false) {
+            const { jsPDF } = window.jspdf;
+            const fmtHrs = n => { const num = parseFloat(String(n).replace(/[^0-9.-]/g, '')); return isNaN(num) ? String(n) : num.toLocaleString('en-GB', { maximumFractionDigits: 0 }) + ' hrs'; };
+            const fmtNum = t => { const n = parseFloat(t); return isNaN(n) ? t : n.toLocaleString('en-GB', { maximumFractionDigits: 1 }); };
+            const truncate = (s, n) => s.length > n ? s.substring(0, n) + '…' : s;
+
+            const captureChartResized = (chartId, targetW, targetH) => new Promise(resolve => {
+                const canvas = document.getElementById(chartId);
+                if (!canvas) return resolve(null);
+                const origW = canvas.style.width, origH = canvas.style.height, origCW = canvas.width, origCH = canvas.height;
+                canvas.style.width = targetW + 'px'; canvas.style.height = targetH + 'px';
+                canvas.width = targetW * window.devicePixelRatio; canvas.height = targetH * window.devicePixelRatio;
+                const ci = Chart.getChart(canvas);
+                if (ci) { ci.resize(); ci.render(); }
+                setTimeout(() => {
+                    // Composite onto white before JPEG export (JPEG has no alpha — transparent = black)
+                    const flat = document.createElement('canvas');
+                    flat.width = canvas.width; flat.height = canvas.height;
+                    const flatCtx = flat.getContext('2d');
+                    flatCtx.fillStyle = '#ffffff';
+                    flatCtx.fillRect(0, 0, flat.width, flat.height);
+                    flatCtx.drawImage(canvas, 0, 0);
+                    const img = flat.toDataURL('image/jpeg', 0.85);
+                    canvas.style.width = origW; canvas.style.height = origH; canvas.width = origCW; canvas.height = origCH;
+                    if (ci) { ci.resize(); ci.render(); }
+                    resolve(img);
+                }, 120);
+            });
+
+            function drawKpiBox(doc, x, y, w, h, rgb, label, value, sub) {
+                doc.setDrawColor(...rgb); doc.setLineWidth(0.4); doc.rect(x, y, w, h);
+                doc.setFontSize(6.5); doc.setFont(undefined, 'bold'); doc.setTextColor(...rgb);
+                doc.text(doc.splitTextToSize(label, w - 2), x + w / 2, y + 4, { align: 'center' });
+                let sz = 13; doc.setFont(undefined, 'bold');
+                while (sz > 6.5) { doc.setFontSize(sz); if (doc.getTextWidth(String(value)) <= w - 2) break; sz -= 0.5; }
+                doc.text(String(value), x + w / 2, y + h - 7, { align: 'center' });
+                doc.setFontSize(5.5); doc.setFont(undefined, 'normal'); doc.setTextColor(120, 120, 120);
+                doc.text(sub, x + w / 2, y + h - 2, { align: 'center' });
+            }
+
+            function drawKpiRow(doc, yStart, bannerRgb, bannerLabel, items) {
+                const bW = 33, bGap = 1.5, bH = 23, rowW = (bW * 8) + (bGap * 7);
+                doc.setFillColor(...bannerRgb); doc.rect(15, yStart, rowW, 6, 'F');
+                doc.setFontSize(7.5); doc.setFont(undefined, 'bold'); doc.setTextColor(255, 255, 255);
+                doc.text(bannerLabel, 17, yStart + 4.3); doc.setFont(undefined, 'normal');
+                let x = 15;
+                items.forEach(({ label, value, sub, color }) => { drawKpiBox(doc, x, yStart + 7, bW, bH, color || [26,26,46], label, value, sub); x += bW + bGap; });
+                return yStart + 7 + bH + 4;
+            }
+
+            const projectName = document.getElementById('project-select').options[document.getElementById('project-select').selectedIndex].text;
+            const deptFilter  = document.getElementById('dept-filter').value || 'All Departments';
+            const shortName   = truncate(projectName, 80);
+            const effColor = id => { const e = parseFloat(document.getElementById(id).textContent); return e >= 0.9 && e <= 1.2 ? [16,185,129] : e >= 0.75 ? [245,158,11] : [239,68,68]; };
+
+            const cnItems = [
+                { label: 'ORIGINAL BUDGET', value: fmtHrs(document.getElementById('kpi-cn-original-budget').textContent), sub: 'Original Hours',     color: [232,97,42]  },
+                { label: 'CN BUDGET',        value: fmtHrs(document.getElementById('kpi-cn-budget').textContent),          sub: 'Change Notice',      color: [147,51,234] },
+                { label: 'TOTAL BUDGET',     value: fmtHrs(document.getElementById('kpi-cn-total-budget').textContent),    sub: 'Original + CN',      color: [26,26,46]   },
+                { label: 'HOURS BOOKED',     value: fmtHrs(document.getElementById('kpi-cn-booked').textContent),          sub: 'Actual Hours',       color: [37,99,235]  },
+                { label: '% COMPLETE',       value: document.getElementById('kpi-cn-complete').textContent,                sub: 'Average APC',        color: [147,51,234] },
+                { label: 'EFFICIENCY',       value: document.getElementById('kpi-cn-efficiency').textContent,              sub: 'Budget Performance', color: effColor('kpi-cn-efficiency')  },
+                { label: 'PROJECT FORECAST', value: fmtHrs(document.getElementById('kpi-cn-forecast').textContent),        sub: 'Projected Total',    color: [67,56,202]  },
+                { label: 'WORK TO GO',       value: fmtHrs(document.getElementById('kpi-cn-worktogo').textContent),        sub: 'Remaining Hours',    color: [220,38,38]  },
+            ];
+            const pcnItems = [
+                { label: 'ORIGINAL BUDGET', value: fmtHrs(document.getElementById('kpi-pcn-original-budget').textContent), sub: 'Original Hours',     color: [232,97,42]  },
+                { label: 'PCN BUDGET',       value: fmtHrs(document.getElementById('kpi-pcn-budget').textContent),          sub: 'Approved Changes',   color: [22,163,74]  },
+                { label: 'TOTAL BUDGET',     value: fmtHrs(document.getElementById('kpi-pcn-total-budget').textContent),    sub: 'Original + PCN',     color: [26,26,46]   },
+                { label: 'HOURS BOOKED',     value: fmtHrs(document.getElementById('kpi-pcn-booked').textContent),          sub: 'Actual Hours',       color: [37,99,235]  },
+                { label: '% COMPLETE',       value: document.getElementById('kpi-pcn-complete').textContent,                sub: 'Average APC',        color: [147,51,234] },
+                { label: 'EFFICIENCY',       value: document.getElementById('kpi-pcn-efficiency').textContent,              sub: 'Budget Performance', color: effColor('kpi-pcn-efficiency') },
+                { label: 'PROJECT FORECAST', value: fmtHrs(document.getElementById('kpi-pcn-forecast').textContent),        sub: 'Projected Total',    color: [67,56,202]  },
+                { label: 'WORK TO GO',       value: fmtHrs(document.getElementById('kpi-pcn-worktogo').textContent),        sub: 'Remaining Hours',    color: [220,38,38]  },
+            ];
+
+            const [effImg, cnImg, pcnImg] = await Promise.all([
+                captureChartResized('efficiency-chart', 1400, 480),
+                captureChartResized('budget-cn-chart',  1400, 500),
+                captureChartResized('budget-pcn-chart', 1400, 500),
+            ]);
+
+            // Capture the gauge card (both CN + PCN) via html2canvas for pixel-perfect output
+            let gaugeImg = null;
+            const gaugeCardEl = document.querySelector('.gauge-card');
+            if (gaugeCardEl) {
+                const gaugeCanvas = await html2canvas(gaugeCardEl, {
+                    scale: 1.5, backgroundColor: '#ffffff', useCORS: true,
+                });
+                gaugeImg = gaugeCanvas.toDataURL('image/jpeg', 0.85);
+            }
+
+            // PAGE 1 — KPI rows + Dept Efficiency chart
+            const doc = new jsPDF('l', 'mm', 'a4');
+            doc.setFontSize(24); doc.setFont(undefined, 'bold'); doc.setTextColor(232, 97, 42);
+            doc.text('PROJECT DASHBOARD', 148.5, 13, { align: 'center' });
+            doc.setFontSize(8.5); doc.setFont(undefined, 'normal'); doc.setTextColor(100, 100, 100);
+            doc.text('Project Performance Analytics', 148.5, 19, { align: 'center' });
+            if (dataLastUpdated) { doc.setFontSize(7); doc.text(`Data Last Updated: ${dataLastUpdated}`, 148.5, 24, { align: 'center' }); }
+            doc.setFontSize(8.5); doc.setTextColor(26, 26, 46);
+            doc.text(`Project: ${shortName}`, 15, 29);
+            doc.text(`Department: ${deptFilter}`, 15, 34);
+            doc.setTextColor(150, 150, 150);
+            doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')}`, 282, 29, { align: 'right' });
+            doc.text(includeActivityBreakdown ? 'Full Report' : 'Summary Only', 282, 34, { align: 'right' });
+            doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.3); doc.line(15, 37, 282, 37);
+
+            const yAfterCN  = drawKpiRow(doc, 39,           [232,97,42], 'REQUESTED BUDGET — DISCIPLINE / DEPARTMENT VIEW (CN)', cnItems);
+            const yAfterPCN = drawKpiRow(doc, yAfterCN + 2, [22,163,74], 'APPROVED BUDGET — PROJECT REALITY (PCN)',              pcnItems);
+            if (effImg) doc.addImage(effImg, 'PNG', 15, yAfterPCN + 3, 267, Math.max(207 - (yAfterPCN + 3), 45));
+
+            // PAGE 2 — Budget charts stacked
+            doc.addPage('l');
+            doc.setFontSize(13); doc.setFont(undefined, 'bold'); doc.setTextColor(232, 97, 42);
+            doc.text('BUDGET ANALYSIS', 15, 11);
+            doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(150, 150, 150);
+            doc.text(truncate(shortName, 70), 282, 11, { align: 'right' });
+            doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.3); doc.line(15, 14, 282, 14);
+            const chartW = 264, chartH2 = 77, accentW = 2.5, yB1 = 16;
+            doc.setFillColor(232, 97, 42); doc.rect(15, yB1, accentW, 14 + chartH2, 'F');
+            doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.setTextColor(232, 97, 42);
+            doc.text('Requested Budget (CN)', 20, yB1 + 6);
+            doc.setFont(undefined, 'normal'); doc.setFontSize(8.5); doc.setTextColor(130, 130, 130);
+            doc.text('Discipline / Department View', 20, yB1 + 12);
+            if (cnImg) doc.addImage(cnImg, 'PNG', 20, yB1 + 15, chartW, chartH2);
+            const yB2 = yB1 + 15 + chartH2 + 6;
+            doc.setFillColor(22, 163, 74); doc.rect(15, yB2, accentW, 14 + chartH2, 'F');
+            doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.setTextColor(22, 163, 74);
+            doc.text('Approved Budget (PCN)', 20, yB2 + 6);
+            doc.setFont(undefined, 'normal'); doc.setFontSize(8.5); doc.setTextColor(130, 130, 130);
+            doc.text('Project Reality', 20, yB2 + 12);
+            if (pcnImg) doc.addImage(pcnImg, 'PNG', 20, yB2 + 15, chartW, Math.max(208 - (yB2 + 15), chartH2));
+
+            // PAGE 3 — Efficiency Gauges (CN + PCN) — captured directly from the DOM
+            doc.addPage('l');
+            doc.setFontSize(13); doc.setFont(undefined, 'bold'); doc.setTextColor(232, 97, 42);
+            doc.text('EFFICIENCY GAUGES', 15, 11);
+            doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(150, 150, 150);
+            doc.text(truncate(shortName, 70), 282, 11, { align: 'right' });
+            doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.3); doc.line(15, 14, 282, 14);
+
+            if (gaugeImg) {
+                // Get the actual rendered dimensions of the gauge card to preserve aspect ratio
+                const cardW = gaugeCardEl.offsetWidth;
+                const cardH = gaugeCardEl.offsetHeight;
+                const aspectRatio = cardH / cardW;
+
+                // Fit within available page space: 297mm wide, 193mm tall (after 17mm header)
+                const maxW = 220;
+                const maxH = 193;
+                let imgW = maxW;
+                let imgH = imgW * aspectRatio;
+                if (imgH > maxH) { imgH = maxH; imgW = imgH / aspectRatio; }
+
+                // Centre horizontally and position below header
+                const imgX = (297 - imgW) / 2;
+                const imgY = 17 + (maxH - imgH) / 2; // also centre vertically
+                doc.addImage(gaugeImg, 'PNG', imgX, imgY, imgW, imgH);
+            }
+
+            // PAGE 4+ — Activity Breakdown (Full Report only)
+            if (includeActivityBreakdown) {
+                doc.addPage('l');
+                let yT = 12;
+                const drawTableHeader = () => {
+                    doc.setFillColor(232, 97, 42); doc.rect(15, yT, 267, 7, 'F');
+                    doc.setFontSize(7.5); doc.setFont(undefined, 'bold'); doc.setTextColor(255, 255, 255);
+                    doc.text('WBS CODE', 17, yT+5); doc.text('ACTIVITY', 60, yT+5);
+                    doc.text('BUDGET', 168, yT+5, {align:'right'}); doc.text('ACTUAL', 190, yT+5, {align:'right'});
+                    doc.text('% COMP', 212, yT+5, {align:'right'}); doc.text('FORECAST', 242, yT+5, {align:'right'});
+                    doc.text('VARIANCE', 272, yT+5, {align:'right'}); doc.setFont(undefined, 'normal'); yT += 9;
+                };
+                doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.setTextColor(232, 97, 42);
+                doc.text('ACTIVITY BREAKDOWN', 15, yT);
+                doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(150, 150, 150);
+                doc.text(truncate(shortName, 70), 282, yT, {align:'right'}); yT += 5;
+                drawTableHeader();
+                Array.from(document.getElementById('activity-tbody').getElementsByTagName('tr')).forEach(row => {
+                    if (yT > 198) { doc.addPage('l'); yT = 12; drawTableHeader(); }
+                    if (row.classList.contains('dept-header')) {
+                        doc.setFillColor(26,26,46); doc.rect(15, yT-1, 267, 6, 'F');
+                        doc.setFontSize(7.5); doc.setFont(undefined,'bold'); doc.setTextColor(255,255,255);
+                        doc.text(row.cells[0]?.textContent?.trim()||'', 17, yT+3.5);
+                        doc.setFont(undefined,'normal'); doc.setTextColor(26,26,46); yT += 7;
+                    } else {
+                        const cells = Array.from(row.cells);
+                        if (cells.length >= 7) {
+                            const v = cells[6].textContent.trim();
+                            doc.setFillColor(248,248,250); doc.rect(15, yT-3, 267, 5, 'F');
+                            doc.setFontSize(7); doc.setTextColor(26,26,46);
+                            doc.text(cells[0].textContent.trim().substring(0,20), 17, yT);
+                            doc.text(cells[1].textContent.trim().substring(0,48), 60, yT);
+                            doc.text(fmtNum(cells[2].textContent), 168, yT, {align:'right'});
+                            doc.text(fmtNum(cells[3].textContent), 190, yT, {align:'right'});
+                            doc.text(cells[4].textContent.trim(), 212, yT, {align:'right'});
+                            doc.text(fmtNum(cells[5].textContent), 242, yT, {align:'right'});
+                            if (v.startsWith('+')) doc.setTextColor(239,68,68);
+                            else if (v.startsWith('-')) doc.setTextColor(16,185,129);
+                            doc.text(v, 272, yT, {align:'right'});
+                            doc.setTextColor(26,26,46); yT += 5;
+                        }
+                    }
+                });
+            }
+
+            const suffix = includeActivityBreakdown ? '_Full' : '_Summary';
+            doc.save(`Project_Dashboard_${projectName.replace(/[^a-z0-9]/gi,'_')}_${new Date().toISOString().split('T')[0]}${suffix}.pdf`);
+        }
+    </script>
+</body>
+</html>

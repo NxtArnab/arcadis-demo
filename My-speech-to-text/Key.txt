@@ -1,0 +1,11 @@
+Gorq Api Key
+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
+
+elevenlabs.io API Key
+sk_2c5950287dcdf57f23e518839b6e7dc13bc2b6f1b8002744
+
+
+elevenlabs.io Voice ID
+aSAFoD0kbCdaMvlV4zl8
+
+https://elevenlabs.io/text-to-speech-api

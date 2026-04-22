@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <title>Arcadis | Hours Reconciliation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="deltekdata.js"></script>
+    <script src="Employee.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --orange: #E8460A; --orange-dark: #CF3D08;
+            --surface: #F7F8FC; --surface-2: #FFFFFF;
+            --border: #E2E6EF; --text: #1A1A2E; --text-2: #6B7280; --text-3: #9CA3AF;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+            --r: 10px; --r-sm: 6px;
+            --green: #16A34A; --red: #DC2626; --blue: #2563EB; --purple: #7C3AED;
+        }
+        body { font-family: Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+        /* ── HEADER ──────────────────────────────────────────── */
+        .header { background: #fff; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+        .header-inner { max-width: 1400px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+        .logo { display: flex; align-items: center; gap: 16px; }
+        .logo img { height: 32px; width: auto; }
+        .logo-divider { width: 1px; height: 28px; background: var(--border); }
+        .logo-title { color: var(--text-2); font-size: 14px; }
+
+        /* ── BUTTONS ─────────────────────────────────────────── */
+        .btn { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; padding: 9px 16px; border-radius: var(--r-sm); cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; }
+        .btn-primary { background: var(--orange); color: #fff; }
+        .btn-primary:hover { background: var(--orange-dark); }
+        .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-weight: 400; }
+        .btn-secondary:hover { background: var(--surface); }
+        .btn-ghost { background: transparent; color: var(--text-2); border: 1px solid var(--border); font-weight: 400; }
+        .btn-ghost:hover { background: var(--surface); color: var(--text); }
+        .btn-blue { background: var(--blue); color: #fff; }
+        .btn-blue:hover { background: #1D4ED8; }
+        .btn-purple { background: var(--purple); color: #fff; }
+        .btn-purple:hover { background: #6D28D9; }
+        .btn-sm { font-size: 12px; padding: 7px 14px; }
+
+        /* ── LAYOUT ──────────────────────────────────────────── */
+        .main { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+        .section-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); }
+
+        /* ── CONTROLS ────────────────────────────────────────── */
+        .controls-card { padding: 16px 20px; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+        .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+        .ctrl-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); }
+        .ctrl-label-note { font-size: 10px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-3); }
+        .ctrl-input, .ctrl-select { font-family: Arial, sans-serif; font-size: 13px; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); outline: none; transition: border-color 0.15s; }
+        .ctrl-input:focus, .ctrl-select:focus { border-color: var(--orange); background: #fff; }
+        .ctrl-select { min-width: 180px; }
+        .load-status { font-size: 12px; font-weight: 700; color: var(--blue); align-self: center; }
+
+        /* ── FILTER BAR ──────────────────────────────────────── */
+        .filter-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 16px 20px; margin-bottom: 16px; }
+        @media (max-width: 900px) { .filter-bar { grid-template-columns: 1fr 1fr; } }
+
+        /* ── KPI CARDS ───────────────────────────────────────── */
+        .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+        @media (max-width: 700px) { .kpi-row { grid-template-columns: 1fr 1fr; } }
+        .kpi-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px 16px; border-left: 4px solid; }
+        .kpi-card.blue   { border-left-color: var(--blue); }
+        .kpi-card.green  { border-left-color: var(--green); }
+        .kpi-card.red    { border-left-color: var(--red); }
+        .kpi-card.purple { border-left-color: var(--purple); }
+        .kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); margin-bottom: 6px; }
+        .kpi-value { font-size: 26px; font-weight: 700; line-height: 1; }
+        .kpi-card.blue   .kpi-value { color: var(--blue); }
+        .kpi-card.green  .kpi-value { color: var(--green); }
+        .kpi-card.red    .kpi-value { color: var(--red); }
+        .kpi-card.purple .kpi-value { color: var(--purple); }
+
+        /* ── TABLE ───────────────────────────────────────────── */
+        .table-card { overflow: hidden; margin-bottom: 16px; }
+        .table-wrap { overflow-x: auto; overflow-y: visible; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead tr { background: #1A1A2E; position: sticky; top: 64px; z-index: 10; }
+        th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #fff; white-space: nowrap; }
+        th.r { text-align: right; }
+        th.c { text-align: center; }
+        td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+
+        /* row states */
+        .row-match          { background: #F0FDF4; }
+        .row-mismatch       { background: #FEF2F2; }
+        .row-missing-ws     { background: #FFFBEB; }
+        .row-missing-deltek { background: #F5F3FF; }
+        .row-match:hover          { background: #DCFCE7; }
+        .row-mismatch:hover       { background: #FEE2E2; }
+        .row-missing-ws:hover     { background: #FEF3C7; }
+        .row-missing-deltek:hover { background: #EDE9FE; }
+
+        /* dept header row */
+        .dept-header td { background: #1A1A2E; color: #fff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 7px 14px; border-bottom: none; }
+
+        /* dept total row */
+        .total-row td { background: var(--orange); color: #fff; font-weight: 700; font-size: 12px; border-bottom: none; }
+
+        .td-r { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+        .td-c { text-align: center; }
+        .var-pos { color: var(--red); }
+        .var-neg { color: var(--green); }
+
+        /* status pill */
+        .status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+        .pill-match    { background: #DCFCE7; color: #166534; }
+        .pill-mismatch { background: #FEE2E2; color: #991B1B; }
+        .pill-missing-ws  { background: #FEF3C7; color: #92400E; }
+        .pill-missing-dtk { background: #EDE9FE; color: #5B21B6; }
+
+        /* empty state */
+        .empty-state td { text-align: center; padding: 48px; color: var(--text-3); }
+
+        /* footer actions */
+        .footer-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface); border-radius: 0 0 var(--r) var(--r); }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header class="header">
+    <div class="header-inner">
+        <div class="logo">
+            <img src="images/Arcadis Logo.JPG" alt="Arcadis"
+                 onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'">
+            <span id="logo-fallback" style="display:none;color:var(--orange);font-weight:700;font-size:20px;letter-spacing:1px">ARCADIS</span>
+            <div class="logo-divider"></div>
+            <span class="logo-title">Deltek vs Worksheet Reconciliation</span>
+        </div>
+        <a href="worksheet-landing.html" class="btn btn-ghost btn-sm">← Home</a>
+    </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────────────── -->
+<main class="main">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+        <div>
+            <h1 style="font-size:22px;font-weight:700;margin-bottom:4px;">Hours Check</h1>
+            <p style="font-size:13px;color:var(--text-3);">Reconcile Deltek booked hours against Worksheet submissions</p>
+        </div>
+    </div>
+
+    <!-- Week + fetch controls -->
+    <div class="section-card controls-card">
+        <div class="ctrl-group">
+            <span class="ctrl-label">Week Ending (Sunday)</span>
+            <input type="date" id="week-filter" class="ctrl-input" onchange="filterDeltekByWeek()">
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Department <span class="ctrl-label-note">(optional)</span></span>
+            <select id="fetch-dept-filter" class="ctrl-select">
+                <option value="">All Departments</option>
+            </select>
+        </div>
+        <button onclick="loadWorksheetData()" class="btn btn-primary" style="align-self:flex-end;">
+            📥 Fetch Worksheet Data
+        </button>
+        <span id="load-status" class="load-status"></span>
+    </div>
+
+    <!-- Filters -->
+    <div class="section-card filter-bar">
+        <div class="ctrl-group">
+            <span class="ctrl-label">Show</span>
+            <select id="filter-type" class="ctrl-select" onchange="applyFilters()" style="min-width:0">
+                <option value="all">All Records</option>
+                <option value="mismatch" selected>Mismatches Only</option>
+                <option value="match">Matches Only</option>
+            </select>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Department</span>
+            <select id="dept-filter" class="ctrl-select" onchange="applyFilters()" style="min-width:0">
+                <option value="">All Departments</option>
+            </select>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Employee</span>
+            <select id="employee-filter" class="ctrl-select" onchange="applyFilters()" style="min-width:0">
+                <option value="">All Employees</option>
+            </select>
+        </div>
+        <div class="ctrl-group">
+            <span class="ctrl-label">Project</span>
+            <select id="project-filter" class="ctrl-select" onchange="applyFilters()" style="min-width:0">
+                <option value="">All Projects</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- KPI Summary -->
+    <div class="kpi-row">
+        <div class="kpi-card blue">
+            <div class="kpi-label">Total Records</div>
+            <div class="kpi-value" id="total-records">0</div>
+        </div>
+        <div class="kpi-card green">
+            <div class="kpi-label">Matches</div>
+            <div class="kpi-value" id="total-matches">0</div>
+        </div>
+        <div class="kpi-card red">
+            <div class="kpi-label">Mismatches</div>
+            <div class="kpi-value" id="total-mismatches">0</div>
+        </div>
+        <div class="kpi-card purple">
+            <div class="kpi-label">Total Variance</div>
+            <div class="kpi-value" id="total-variance">0.0</div>
+        </div>
+    </div>
+
+    <!-- Results table -->
+    <div class="section-card table-card">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Employee</th>
+                        <th>Project</th>
+                        <th class="r">Deltek Hours</th>
+                        <th class="r">Worksheet Hours</th>
+                        <th class="r">Variance</th>
+                        <th class="c">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="recon-tbody">
+                    <tr class="empty-state">
+                        <td colspan="7">Select a week and click "Fetch Worksheet Data" to begin reconciliation</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="footer-actions">
+            <button onclick="exportToCSV()" class="btn btn-blue btn-sm">📊 Export Mismatches CSV</button>
+            <button onclick="exportAllToCSV()" class="btn btn-purple btn-sm">📑 Export All CSV</button>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    const FETCH_URL = 'https://default7f90057d3ea046feb07ce056862708.1b.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/f86b782060704a56904eaa502f925652/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=CVf5Bz7s21M6LITx0WJOYzhvSBbT8HDkpqjDGwW4c70';
+
+    let deltekData     = [];
+    let worksheetData  = [];
+    let reconciledData = [];
+    let filteredData   = [];
+    let selectedWeek   = '';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date();
+        const diff = today.getDay() === 0 ? 0 : 7 - today.getDay();
+        today.setDate(today.getDate() + diff);
+        document.getElementById('week-filter').value = today.toISOString().split('T')[0];
+
+        if (typeof deltekRawData !== 'undefined') {
+            Papa.parse(deltekRawData, {
+                header: true, delimiter: '|', skipEmptyLines: true,
+                complete: function(results) {
+                    console.log('Loaded Deltek data:', results.data.length, 'rows');
+                    processDeltekData(results.data);
+                },
+                error: function(error) {
+                    console.error('Error parsing Deltek data:', error);
+                    alert('Error loading Deltek data from deltekdata.js');
+                }
+            });
+        } else {
+            console.error('deltekRawData not found. Make sure deltekdata.js is loaded.');
+        }
+    });
+
+    function processDeltekData(data) {
+        const grouped = {};
+        data.forEach(row => {
+            const name    = row.Name;
+            const project = row.Project;
+            const dept    = row.Dept;
+            const dateStr = row.TransDate;
+            const hours   = parseFloat(row.Hours || 0);
+            if (!name || !project || !dateStr || hours === 0) return;
+            const weekEnding = getWeekEndingFromDDMMYYYY(dateStr);
+            const key = `${name}|${project}|${weekEnding}|${dept}`;
+            if (!grouped[key]) grouped[key] = { employee: name, project, dept, weekEnding, deltekHours: 0 };
+            grouped[key].deltekHours += hours;
+        });
+        deltekData = Object.values(grouped);
+        console.log('Grouped Deltek data:', deltekData.length, 'records');
+    }
+
+    function getWeekEndingFromDDMMYYYY(dateStr) {
+        const parts = dateStr.split('/');
+        const day   = parseInt(parts[0]);
+        const month = parseInt(parts[1]) - 1;
+        const year  = parseInt(parts[2]);
+        const fullYear = year < 100 ? 2000 + year : year;
+        const date = new Date(fullYear, month, day);
+        const diff = date.getDay() === 0 ? 0 : 7 - date.getDay();
+        date.setDate(date.getDate() + diff);
+        return date.toISOString().split('T')[0];
+    }
+
+    function filterDeltekByWeek() {
+        const weekEnding = document.getElementById('week-filter').value;
+        if (!weekEnding) return;
+        const selectedDate = new Date(weekEnding + 'T00:00:00');
+        if (selectedDate.getDay() !== 0) { alert('Please select a Sunday (week ending date).'); return; }
+        selectedWeek = weekEnding;
+
+        const deltekThisWeek = deltekData.filter(d => d.weekEnding === weekEnding);
+        const depts = [...new Set(deltekThisWeek.map(d => d.dept).filter(Boolean))].sort();
+        const fetchDeptSelect = document.getElementById('fetch-dept-filter');
+        const prevVal = fetchDeptSelect.value;
+        fetchDeptSelect.innerHTML = '<option value="">All Departments</option>';
+        depts.forEach(dept => {
+            const o = document.createElement('option'); o.value = dept; o.textContent = dept;
+            fetchDeptSelect.appendChild(o);
+        });
+        if (prevVal && depts.includes(prevVal)) fetchDeptSelect.value = prevVal;
+
+        setStatus(`✅ ${deltekThisWeek.length} Deltek records for this week. Select a department (optional) then fetch.`, 'blue');
+
+        if (worksheetData.length > 0) {
+            reconcileData(weekEnding, document.getElementById('fetch-dept-filter').value);
+        }
+    }
+
+    async function loadWorksheetData() {
+        const weekEnding = document.getElementById('week-filter').value;
+        if (!weekEnding) { alert('Please select a week ending date first'); return; }
+        const selectedDate = new Date(weekEnding + 'T00:00:00');
+        if (selectedDate.getDay() !== 0) { alert('Please select a Sunday (week ending date).'); return; }
+        selectedWeek = weekEnding;
+
+        const fetchDept = document.getElementById('fetch-dept-filter').value;
+        const deltekThisWeek = deltekData.filter(d => d.weekEnding === weekEnding && (!fetchDept || d.dept === fetchDept));
+        const employees = [...new Set(deltekThisWeek.map(d => d.employee))];
+
+        setStatus(fetchDept
+            ? `⏳ Fetching worksheet data for ${fetchDept} (${employees.length} employees)…`
+            : `⏳ Fetching worksheet data for all departments (${employees.length} employees)…`, 'blue');
+
+        let allWorksheetData = [];
+        let successCount = 0, errorCount = 0;
+
+        for (let i = 0; i < employees.length; i++) {
+            const employee = employees[i];
+            setStatus(`⏳ Fetching ${i + 1}/${employees.length}: ${employee}…`, 'blue');
+            try {
+                const response = await fetch(FETCH_URL, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ User: employee.replace(/'/g, "''"), WeekEnding: weekEnding })
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    allWorksheetData = allWorksheetData.concat(Array.isArray(data) ? data : (data.value || []));
+                    successCount++;
+                } else { console.error(`Failed for ${employee}:`, response.status); errorCount++; }
+            } catch (err) { console.error(`Error for ${employee}:`, err); errorCount++; }
+            await new Promise(r => setTimeout(r, 100));
+        }
+
+        if (allWorksheetData.length > 0) {
+            processWorksheetData(allWorksheetData, weekEnding, fetchDept);
+            setStatus(`✅ Loaded ${allWorksheetData.length} records from ${successCount} employees${fetchDept ? ` [${fetchDept}]` : ''}`, 'green');
+        } else {
+            setStatus('⚠️ No worksheet data found for this week', 'orange');
+            processWorksheetData([], weekEnding, fetchDept);
+        }
+    }
+
+    function loadWorksheetFile(file) {
+        if (!file) return;
+        const weekEnding = document.getElementById('week-filter').value;
+        if (!weekEnding) { alert('Please select a week ending date first'); return; }
+        setStatus('⏳ Loading Worksheet CSV…', 'blue');
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            Papa.parse(e.target.result, {
+                header: true, skipEmptyLines: true,
+                complete: function(results) {
+                    const converted = results.data.map(row => ({
+                        Title: row.Title || row.User || row.Employee || row.Name,
+                        ProjectNo: row.ProjectNo || row.Project,
+                        WBSCode: row.WBSCode || row.WBS,
+                        Hours: parseFloat(row.Hours || 0)
+                    }));
+                    processWorksheetData(converted, weekEnding);
+                    setStatus('✅ Worksheet CSV loaded successfully!', 'green');
+                    setTimeout(() => setStatus('', ''), 3000);
+                },
+                error: function(error) {
+                    console.error('CSV parse error:', error);
+                    setStatus('❌ Error parsing CSV', 'red');
+                }
+            });
+        };
+        reader.readAsText(file);
+    }
+
+    function processWorksheetData(data, weekEnding, deptFilter) {
+        const items = Array.isArray(data) ? data : (data.value || []);
+        const grouped = {};
+        items.forEach(item => {
+            const wbsPrefix = extractDeptFromWBS(item.WBSCode);
+            const dept      = normalizeDeptCode(wbsPrefix);
+            const projectNo = extractProjectNo(item.ProjectNo);
+            const employee  = item.Title;
+            if (!employee) return;
+            const key = `${employee}|${projectNo}|${weekEnding}|${dept}`;
+            if (!grouped[key]) grouped[key] = { employee, project: projectNo, dept, weekEnding, worksheetHours: 0 };
+            grouped[key].worksheetHours += parseFloat(item.Hours || 0);
+        });
+        worksheetData = Object.values(grouped);
+        reconcileData(weekEnding, deptFilter);
+    }
+
+    function extractDeptFromWBS(wbsCode) {
+        if (!wbsCode) return '';
+        const match = wbsCode.match(/^([A-Z]+)/);
+        return match ? match[1] : '';
+    }
+
+    function normalizeDeptCode(wbsCodePrefix) {
+        const mapping = {
+            'AM':'ADM','AA':'ARC','AU':'AUT','BM':'BIM','CQ':'CAQ','CD':'CAD','CV':'CSA',
+            'CM':'CMT','DC':'DOC','DS':'EHS','EE':'EAI','HV':'HVM','PP':'PIP','PM':'PMG',
+            'PR':'PRO','PO':'PRC','PC':'PCL','QU':'QUA','SR':'CSA'
+        };
+        return mapping[wbsCodePrefix] || wbsCodePrefix;
+    }
+
+    function extractProjectNo(projectStr) {
+        if (!projectStr) return '';
+        const match = projectStr.match(/^([A-Z]{2}\d{2}[A-Z]{2}\d{3}\.\d{2})/);
+        return match ? match[1] : projectStr.trim();
+    }
+
+    function reconcileData(weekEnding, deptFilter) {
+        const combined = new Map();
+        const deltekWeek = deltekData.filter(d => d.weekEnding === weekEnding && (!deptFilter || d.dept === deptFilter));
+
+        deltekWeek.forEach(item => {
+            const key = `${item.employee}|${item.project}|${item.dept}`;
+            combined.set(key, { employee: item.employee, project: item.project, dept: item.dept,
+                deltekHours: item.deltekHours, worksheetHours: 0, variance: 0, status: 'missing_worksheet' });
+        });
+
+        worksheetData.forEach(item => {
+            const key = `${item.employee}|${item.project}|${item.dept}`;
+            if (combined.has(key)) {
+                const ex = combined.get(key);
+                ex.worksheetHours = item.worksheetHours;
+                ex.variance = ex.deltekHours - ex.worksheetHours;
+                ex.status = Math.abs(ex.variance) < 0.01 ? 'match' : 'mismatch';
+            } else {
+                combined.set(key, { employee: item.employee, project: item.project, dept: item.dept,
+                    deltekHours: 0, worksheetHours: item.worksheetHours,
+                    variance: -item.worksheetHours, status: 'missing_deltek' });
+            }
+        });
+
+        reconciledData = Array.from(combined.values());
+        populateFilters();
+        applyFilters();
+    }
+
+    function populateFilters() {
+        const departments = [...new Set(reconciledData.map(d => d.dept).filter(Boolean))].sort();
+        const employees   = [...new Set(reconciledData.map(d => d.employee).filter(Boolean))].sort();
+        const projects    = [...new Set(reconciledData.map(d => d.project).filter(Boolean))].sort();
+
+        const deptEl = document.getElementById('dept-filter');
+        const empEl  = document.getElementById('employee-filter');
+        const projEl = document.getElementById('project-filter');
+
+        deptEl.innerHTML = '<option value="">All Departments</option>';
+        empEl.innerHTML  = '<option value="">All Employees</option>';
+        projEl.innerHTML = '<option value="">All Projects</option>';
+
+        departments.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; deptEl.appendChild(o); });
+        employees.forEach(e   => { const o = document.createElement('option'); o.value = e; o.textContent = e; empEl.appendChild(o); });
+        projects.forEach(p    => { const o = document.createElement('option'); o.value = p; o.textContent = p; projEl.appendChild(o); });
+    }
+
+    function applyFilters() {
+        const filterType = document.getElementById('filter-type').value;
+        const deptFilter = document.getElementById('dept-filter').value;
+        const empFilter  = document.getElementById('employee-filter').value;
+        const projFilter = document.getElementById('project-filter').value;
+
+        filteredData = reconciledData.filter(row => {
+            const matchesType = filterType === 'all' ||
+                (filterType === 'match'    && row.status === 'match') ||
+                (filterType === 'mismatch' && row.status !== 'match');
+            return matchesType &&
+                (!deptFilter || row.dept === deptFilter) &&
+                (!empFilter  || row.employee === empFilter) &&
+                (!projFilter || row.project === projFilter);
+        });
+
+        renderTable();
+        updateSummary();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('recon-tbody');
+        tbody.innerHTML = '';
+
+        if (filteredData.length === 0) {
+            tbody.innerHTML = '<tr class="empty-state"><td colspan="7">No records to display</td></tr>';
+            return;
+        }
+
+        const byDept = {};
+        filteredData.forEach(row => { if (!byDept[row.dept]) byDept[row.dept] = []; byDept[row.dept].push(row); });
+
+        Object.keys(byDept).sort().forEach(dept => {
+            // Dept header
+            const deptRow = document.createElement('tr');
+            deptRow.className = 'dept-header';
+            deptRow.innerHTML = `<td colspan="7">${dept || 'Unknown Department'}</td>`;
+            tbody.appendChild(deptRow);
+
+            let deptDeltek = 0, deptWorksheet = 0;
+
+            byDept[dept].forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = row.status === 'match' ? 'row-match' : row.status === 'missing_worksheet' ? 'row-missing-ws' : row.status === 'missing_deltek' ? 'row-missing-deltek' : 'row-mismatch';
+
+                const pillClass = row.status === 'match'             ? 'pill-match' :
+                                  row.status === 'missing_worksheet' ? 'pill-missing-ws' :
+                                  row.status === 'missing_deltek'    ? 'pill-missing-dtk' : 'pill-mismatch';
+                const pillText  = row.status === 'match'             ? '✅ Match' :
+                                  row.status === 'missing_worksheet' ? '⚠ Missing Worksheet' :
+                                  row.status === 'missing_deltek'    ? '⚠ Missing Deltek' : '❌ Mismatch';
+
+                const varClass = row.variance > 0.01 ? 'var-pos' : row.variance < -0.01 ? 'var-neg' : '';
+
+                tr.innerHTML = `
+                    <td></td>
+                    <td style="font-weight:600">${row.employee}</td>
+                    <td style="font-family:monospace;font-size:12px;color:var(--text-2)">${row.project}</td>
+                    <td class="td-r">${row.deltekHours.toFixed(2)}</td>
+                    <td class="td-r">${row.worksheetHours.toFixed(2)}</td>
+                    <td class="td-r ${varClass}">${row.variance.toFixed(2)}</td>
+                    <td class="td-c"><span class="status-pill ${pillClass}">${pillText}</span></td>
+                `;
+                tbody.appendChild(tr);
+                deptDeltek    += row.deltekHours;
+                deptWorksheet += row.worksheetHours;
+            });
+
+            // Dept total
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'total-row';
+            const totalVar = deptDeltek - deptWorksheet;
+            totalRow.innerHTML = `
+                <td colspan="3" style="padding:8px 14px;font-size:11px;font-weight:700;text-transform:uppercase;">Total ${dept}</td>
+                <td class="td-r" style="padding:8px 14px">${deptDeltek.toFixed(2)}</td>
+                <td class="td-r" style="padding:8px 14px">${deptWorksheet.toFixed(2)}</td>
+                <td class="td-r" style="padding:8px 14px">${totalVar.toFixed(2)}</td>
+                <td></td>
+            `;
+            tbody.appendChild(totalRow);
+        });
+    }
+
+    function updateSummary() {
+        const total     = filteredData.length;
+        const matches   = filteredData.filter(r => r.status === 'match').length;
+        const variance  = filteredData.reduce((sum, r) => sum + Math.abs(r.variance), 0);
+        document.getElementById('total-records').textContent    = total;
+        document.getElementById('total-matches').textContent    = matches;
+        document.getElementById('total-mismatches').textContent = total - matches;
+        document.getElementById('total-variance').textContent   = variance.toFixed(1);
+    }
+
+    function exportToCSV() {
+        const mismatches = filteredData.filter(r => r.status !== 'match');
+        if (mismatches.length === 0) { alert('No mismatches to export!'); return; }
+        downloadCSV(Papa.unparse(mismatches), `hours-mismatches-${selectedWeek}.csv`);
+    }
+
+    function exportAllToCSV() {
+        if (filteredData.length === 0) { alert('No data to export!'); return; }
+        downloadCSV(Papa.unparse(filteredData), `hours-reconciliation-${selectedWeek}.csv`);
+    }
+
+    function downloadCSV(csv, filename) {
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url  = window.URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href = url; a.download = filename; a.click();
+    }
+
+    function setStatus(msg, colour) {
+        const el = document.getElementById('load-status');
+        el.textContent = msg;
+        el.style.color = colour === 'green'  ? 'var(--green)'  :
+                         colour === 'red'    ? 'var(--red)'    :
+                         colour === 'orange' ? 'var(--orange)' : 'var(--blue)';
+    }
+</script>
+</body>
+</html>

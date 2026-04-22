@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcadis | Slide Narrator</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --orange:      #E8460A;
+    --orange-dark: #CF3D08;
+    --surface:     #F7F8FC;
+    --surface-2:   #FFFFFF;
+    --border:      #E2E6EF;
+    --text:        #1A1A2E;
+    --text-2:      #6B7280;
+    --text-3:      #9CA3AF;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,0.08);
+    --shadow-md:   0 4px 16px rgba(0,0,0,0.10);
+    --r:           10px;
+    --r-sm:        6px;
+    --success:     #16A34A;
+    --error:       #DC2626;
+  }
+
+  body { font-family: Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  .header { background: #fff; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+  .header-inner { max-width: 1400px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 16px; }
+  .logo img { height: 32px; width: auto; }
+  .logo-fallback { color: var(--orange); font-weight: 700; font-size: 20px; letter-spacing: 1px; }
+  .logo-divider { width: 1px; height: 28px; background: var(--border); }
+  .logo-title { color: var(--text-2); font-size: 14px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  /* ── LAYOUT ── */
+  .main { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+  .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--text-3); margin-bottom: 20px; }
+
+  /* ── BUTTONS ── */
+  .btn { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: var(--r-sm); cursor: pointer; border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn-primary   { background: var(--orange); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--orange-dark); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-weight: 400; }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── API KEY CARD ── */
+  .api-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 16px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .ctrl-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); white-space: nowrap; }
+  .api-card input { font-family: Arial, sans-serif; font-size: 13px; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); outline: none; transition: border-color 0.15s; width: 300px; }
+  .api-card input:focus { border-color: var(--orange); background: #fff; }
+  .api-saved { font-size: 11px; color: var(--success); font-weight: 700; opacity: 0; transition: opacity 0.3s; }
+  .api-saved.show { opacity: 1; }
+
+  /* ── MAIN ── */
+  main { padding: 40px 48px; max-width: 1100px; }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--r);
+    padding: 48px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface-2);
+    position: relative;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--orange); background: #fff8f6; }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 2.4rem; margin-bottom: 10px; display: block; }
+  .upload-zone h2 { font-size: 16px; font-weight: 700; margin-bottom: 5px; color: var(--text); }
+  .upload-zone p { color: var(--text-3); font-size: 13px; }
+  .upload-zone .filename { margin-top: 12px; font-size: 12px; color: var(--orange); font-weight: 700; }
+
+  /* ── CONTROLS BAR ── */
+  .controls-bar { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 14px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .slide-count { font-size: 11px; color: var(--text-3); padding: 4px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; margin-left: auto; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 14px 20px; margin-bottom: 16px; display: none; }
+  .progress-wrap.show { display: block; }
+  .progress-label { font-size: 12px; color: var(--text-2); margin-bottom: 8px; display: flex; justify-content: space-between; font-weight: 700; }
+  .progress-track { height: 6px; background: var(--surface); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; background: var(--orange); border-radius: 99px; transition: width 0.4s ease; width: 0%; }
+
+  /* ── TABLE ── */
+  .table-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .table-card-header { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface); border-bottom: 1px solid var(--border); }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fdf9f5; }
+
+  td { padding: 14px 16px; vertical-align: top; }
+
+  .td-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+    width: 70px;
+  }
+  .td-note {
+    font-size: 0.84rem;
+    color: var(--ink);
+    line-height: 1.55;
+    max-width: 560px;
+  }
+  .td-note .preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .td-status {
+    width: 110px;
+    white-space: nowrap;
+  }
+  .td-action { width: 130px; white-space: nowrap; }
+
+  /* status badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-weight: 500;
+  }
+  .badge-idle    { background: var(--cream); color: var(--muted); }
+  .badge-working { background: #fef3cd; color: #856404; }
+  .badge-done    { background: #d4edda; color: #155724; }
+  .badge-error   { background: #f8d7da; color: #721c24; }
+
+  .spinner {
+    width: 10px; height: 10px;
+    border: 2px solid #856404;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* download btn per row */
+  .btn-dl {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: var(--accent2);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .btn-dl:hover { background: #3d6b4a; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-state p { font-size: 0.9rem; margin-top: 8px; }
+
+  /* ── TOAST ── */
+  .toast-container {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 999;
+  }
+  .toast {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    max-width: 320px;
+    animation: toastIn 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .toast.success { background: var(--accent2); }
+  .toast.error   { background: var(--accent); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    white-space: nowrap;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 13px; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface); }
+
+  /* status badges */
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 9px; border-radius: 99px; }
+  .badge-idle    { background: var(--surface); color: var(--text-3); border: 1px solid var(--border); }
+  .badge-working { background: #FEF3C7; color: #92400E; }
+  .badge-done    { background: #DCFCE7; color: #166534; }
+  .badge-error   { background: #FEE2E2; color: #991B1B; }
+
+  .spinner { width: 9px; height: 9px; border: 2px solid #92400E; border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .td-num { font-weight: 700; color: var(--orange); white-space: nowrap; width: 80px; }
+  .td-note { color: var(--text); line-height: 1.5; max-width: 600px; }
+  .td-note .preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .td-status { width: 120px; white-space: nowrap; }
+  .td-action { width: 140px; white-space: nowrap; color: var(--text-2); font-size: 12px; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-3); }
+  .empty-state p { font-size: 13px; margin-top: 8px; }
+
+  /* ── TOAST ── */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 999; }
+  .toast { background: var(--text); color: #fff; padding: 11px 16px; border-radius: var(--r-sm); font-size: 13px; max-width: 340px; animation: toastIn 0.25s ease; box-shadow: var(--shadow-md); }
+  .toast.success { background: var(--success); }
+  .toast.error   { background: var(--error); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── FOOTER ── */
+  .footer { border-top: 1px solid var(--border); padding: 16px 24px; font-size: 11px; color: var(--text-3); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #fff; }
+
+  @media (max-width: 800px) {
+    .api-card input { width: 200px; }
+    .header-inner { flex-wrap: wrap; height: auto; padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <img src="images/Arcadis Logo.JPG" alt="Arcadis"
+           onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'">
+      <span id="logo-fallback" class="logo-fallback" style="display:none">ARCADIS</span>
+      <div class="logo-divider"></div>
+      <span class="logo-title">Slide Narrator</span>
+    </div>
+    <div class="header-right">
+      <div class="api-card" style="margin:0;border:none;box-shadow:none;padding:0;background:transparent;">
+        <span class="ctrl-label">Groq API Key</span>
+        <input type="password" id="apiKey" placeholder="gsk_..." autocomplete="off">
+        <span class="api-saved" id="apiSaved">✓ Saved</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <div class="page-title">Slide Narrator</div>
+  <div class="page-sub">Generate AI narration from PowerPoint speaker notes and embed audio directly into each slide</div>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept=".pptx">
+    <span class="upload-icon">📂</span>
+    <h2>Drop your PowerPoint here</h2>
+    <p>or click to browse — .pptx files only</p>
+    <div class="filename" id="fileName"></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls-bar" id="controlsBar" style="display:none">
+    <button class="btn btn-primary" id="btnGenerateAll" disabled>
+      ▶ Generate &amp; Embed Audio
+    </button>
+    <button class="btn btn-secondary" id="btnClear">
+      ✕ Clear
+    </button>
+    <button class="btn btn-secondary" id="btnResetProgress" title="Clear saved progress and start from scratch">
+      ↺ Reset Progress
+    </button>
+    <span class="slide-count" id="slideCount"></span>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressLabel">Generating…</span>
+      <span id="progressFraction"></span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div id="tableArea"></div>
+</div>
+
+<footer class="footer">
+  <span>Arcadis | Slide Narrator · Powered by Groq TTS (Orpheus / hannah)</span>
+  <span>Outputs a narrated .pptx with audio embedded per slide</span>
+</footer>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const STORAGE_KEY = 'slideNarrator_apiKey';
+const PROGRESS_KEY_PREFIX = 'slideNarrator_progress_'; // + filename
+const MODEL       = 'canopylabs/orpheus-v1-english';
+const VOICE       = 'hannah';
+
+/* ── State ── */
+let slides = [];          // [{num, note}]
+let audioBlobs = {};      // num → Blob
+let isGenerating = false;
+let currentZip = null;    // JSZip instance of loaded PPTX
+let currentFileName = ''; // original filename
+let completedSlides = {}; // num → ArrayBuffer (wav bytes saved this session)
+
+/* ── Progress persistence (localStorage) ── */
+function progressKey() { return PROGRESS_KEY_PREFIX + currentFileName; }
+
+function loadProgress() {
+  // Returns Set of slide numbers already completed (stored as JSON array)
+  try {
+    const raw = localStorage.getItem(progressKey());
+    if (!raw) return new Set();
+    return new Set(JSON.parse(raw));
+  } catch { return new Set(); }
+}
+
+function saveProgress(slideNum) {
+  try {
+    const done = loadProgress();
+    done.add(slideNum);
+    localStorage.setItem(progressKey(), JSON.stringify([...done]));
+  } catch {}
+}
+
+function clearProgress() {
+  try { localStorage.removeItem(progressKey()); } catch {}
+}
+
+/* ── API Key persistence ── */
+const apiKeyInput = document.getElementById('apiKey');
+const apiSaved    = document.getElementById('apiSaved');
+
+(function loadKey() {
+  const k = localStorage.getItem(STORAGE_KEY);
+  if (k) apiKeyInput.value = k;
+})();
+
+apiKeyInput.addEventListener('input', () => {
+  localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
+  apiSaved.classList.add('show');
+  clearTimeout(apiKeyInput._t);
+  apiKeyInput._t = setTimeout(() => apiSaved.classList.remove('show'), 1800);
+});
+
+function getKey() { return apiKeyInput.value.trim(); }
+
+/* ── Upload zone ── */
+const uploadZone = document.getElementById('uploadZone');
+const fileInput  = document.getElementById('fileInput');
+const fileName   = document.getElementById('fileName');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.pptx')) handleFile(f);
+  else toast('Please drop a .pptx file', 'error');
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+/* ── Parse PPTX ── */
+async function handleFile(file) {
+  fileName.textContent = file.name;
+  currentFileName = file.name;
+  try {
+    const zip = await JSZip.loadAsync(file);
+    currentZip = zip;
+
+    // Find notes slides: ppt/notesSlides/notesSlide*.xml
+    const noteFiles = Object.keys(zip.files)
+      .filter(p => p.match(/^ppt\/notesSlides\/notesSlide(\d+)\.xml$/))
+      .sort((a, b) => {
+        const na = parseInt(a.match(/(\d+)/)[1]);
+        const nb = parseInt(b.match(/(\d+)/)[1]);
+        return na - nb;
+      });
+
+    if (noteFiles.length === 0) {
+      toast('No notes slides found in this file.', 'error');
+      return;
+    }
+
+    // We need to map notesSlide index → actual slide number
+    // Notes slides link to slides via a relationship file
+    const noteSlides = [];
+
+    for (const notePath of noteFiles) {
+      const noteIndex = parseInt(notePath.match(/(\d+)/)[1]);
+
+      // Try to resolve slide number via relationship
+      const relPath = notePath.replace('ppt/notesSlides/', 'ppt/notesSlides/_rels/') + '.rels';
+      let slideNum = noteIndex; // fallback
+
+      if (zip.files[relPath]) {
+        const relXml = await zip.files[relPath].async('string');
+        const match = relXml.match(/Target="\.\.\/slides\/slide(\d+)\.xml"/);
+        if (match) slideNum = parseInt(match[1]);
+      }
+
+      // Extract text from notes XML
+      const xml = await zip.files[notePath].async('string');
+      const text = extractNotesText(xml);
+
+      if (text.trim()) {
+        noteSlides.push({ num: slideNum, note: text.trim() });
+      }
+    }
+
+    // Sort by slide number
+    noteSlides.sort((a, b) => a.num - b.num);
+
+    slides = noteSlides;
+    audioBlobs = {};
+
+    if (slides.length === 0) {
+      toast('No speaker notes found in any slide.', 'error');
+      renderEmpty();
+      return;
+    }
+
+    renderTable();
+    document.getElementById('controlsBar').style.display = 'flex';
+    document.getElementById('btnGenerateAll').disabled = false;
+
+    // Restore any previously completed slides from localStorage
+    const previouslyDone = loadProgress();
+    let resumeCount = 0;
+    if (previouslyDone.size > 0) {
+      previouslyDone.forEach(num => {
+        const slide = slides.find(s => s.num === num);
+        if (slide) {
+          setBadge(num, 'done', '✓ embedded');
+          document.getElementById(`action-${num}`).textContent = '✓ in PPTX';
+          resumeCount++;
+        }
+      });
+    }
+
+    const remaining = slides.length - resumeCount;
+    document.getElementById('slideCount').textContent =
+      resumeCount > 0
+        ? `${slides.length} slides · ${resumeCount} done · ${remaining} remaining`
+        : `${slides.length} slide${slides.length !== 1 ? 's' : ''} with notes`;
+
+    if (resumeCount > 0) {
+      toast(`Resuming — ${resumeCount} slide${resumeCount !== 1 ? 's' : ''} already done, ${remaining} remaining`, 'success');
+    } else {
+      toast(`Found ${slides.length} slides with notes ✓`, 'success');
+    }
+
+  } catch (err) {
+    console.error(err);
+    toast('Failed to read PPTX: ' + err.message, 'error');
+  }
+}
+
+function extractNotesText(xml) {
+  // Remove the first text element which is usually the slide number placeholder
+  // Notes XMLs have <p:sp> elements; the first one is typically the slide number
+  // We want only the body text box (second <p:sp> or the one with idx≠0)
+
+  // Parse all <a:t> text content within the notes body
+  // The notes body is within <p:txBody> inside the second shape
+  // Strategy: grab all runs, skip if they come from the first shape (slide num)
+
+  // Split on shapes
+  const shapes = xml.split('<p:sp>');
+  let noteText = '';
+
+  for (let i = 1; i < shapes.length; i++) {
+    const sp = shapes[i];
+    // Check if this is the slide number placeholder (ph type="sldNum" or idx="0")
+    if (sp.includes('type="sldNum"') || sp.includes('<p:ph/>') && i === 1) continue;
+
+    // Extract all <a:t> text
+    const runs = [...sp.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)];
+    const text = runs.map(r => r[1]).join('');
+    if (text.trim()) noteText += text + ' ';
+  }
+
+  // Decode XML entities
+  return noteText
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/* ── Render ── */
+function renderTable() {
+  const area = document.getElementById('tableArea');
+  area.innerHTML = `
+    <div class="table-card">
+      <div class="table-card-header">Speaker Notes — ${slides.length} slide${slides.length !== 1 ? 's' : ''} with notes</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Slide</th>
+              <th>Speaker Notes</th>
+              <th>Status</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody id="slideBody">
+            ${slides.map(s => rowHTML(s)).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function rowHTML(s) {
+  return `
+    <tr id="row-${s.num}">
+      <td class="td-num">slide-${s.num}</td>
+      <td class="td-note"><div class="preview">${esc(s.note)}</div></td>
+      <td class="td-status"><span class="badge badge-idle" id="badge-${s.num}">idle</span></td>
+      <td class="td-action" id="action-${s.num}">—</td>
+    </tr>`;
+}
+
+function renderEmpty() {
+  document.getElementById('tableArea').innerHTML =
+    `<div class="empty-state"><span style="font-size:2rem">📭</span><p>No speaker notes found in this presentation.</p></div>`;
+}
+
+function esc(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ── TTS ── */
+async function generateTTS(slide) {
+  const key = getKey();
+  if (!key) { toast('Please enter your Groq API key', 'error'); return null; }
+
+  setBadge(slide.num, 'working', 'generating…');
+
+  const resp = await fetch('https://api.groq.com/openai/v1/audio/speech', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      voice: VOICE,
+      input: slide.note,
+      response_format: 'wav'
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+  }
+
+  const blob = await resp.blob();
+  return blob;
+}
+
+/* ── Generate All & Embed into PPTX ── */
+document.getElementById('btnGenerateAll').addEventListener('click', async () => {
+  if (isGenerating) return;
+  const key = getKey();
+  if (!key) { toast('Please enter your Groq API key first', 'error'); return; }
+  if (!currentZip) { toast('No PPTX loaded', 'error'); return; }
+
+  isGenerating = true;
+  document.getElementById('btnGenerateAll').disabled = true;
+
+  const progressWrap     = document.getElementById('progressWrap');
+  const progressFill     = document.getElementById('progressFill');
+  const progressLabel    = document.getElementById('progressLabel');
+  const progressFraction = document.getElementById('progressFraction');
+  progressWrap.classList.add('show');
+
+  let done = 0;
+  const total = slides.length;
+  const zip = currentZip;
+  const alreadyDone = loadProgress();
+  const toProcess = slides.filter(s => !alreadyDone.has(s.num));
+  const skipped = slides.length - toProcess.length;
+
+  if (skipped > 0) {
+    toast(`Skipping ${skipped} already completed slide${skipped !== 1 ? 's' : ''}`, 'success');
+  }
+
+  // Ensure wav content type is registered
+  ensureWavContentType(zip);
+
+  // Re-embed already-completed slides using stored wav bytes
+  for (const num of alreadyDone) {
+    const stored = completedSlides[num];
+    if (stored) {
+      await embedAudioInSlide(zip, num, stored);
+    }
+    // If no stored bytes (e.g. next day fresh session), we skip re-embedding
+    // — the user should use the previously downloaded -narrated.pptx as input
+  }
+
+  for (const slide of toProcess) {
+    progressLabel.textContent = `Generating audio for slide ${slide.num}…`;
+    progressFraction.textContent = `${done + skipped}/${total}`;
+    progressFill.style.width = `${((done + skipped) / total) * 100}%`;
+
+    try {
+      const wavBlob = await generateTTS(slide);
+      if (wavBlob) {
+        const wavBytes = await wavBlob.arrayBuffer();
+        completedSlides[slide.num] = wavBytes; // keep in memory for this session
+        await embedAudioInSlide(zip, slide.num, wavBytes);
+        audioBlobs[slide.num] = wavBlob;
+        saveProgress(slide.num); // persist to localStorage
+        setBadge(slide.num, 'done', '✓ embedded');
+        document.getElementById(`action-${slide.num}`).textContent = '✓ in PPTX';
+
+        // Update slide count badge
+        const nowDone = loadProgress().size;
+        const nowRemaining = slides.length - nowDone;
+        document.getElementById('slideCount').textContent =
+          `${slides.length} slides · ${nowDone} done · ${nowRemaining} remaining`;
+      }
+    } catch (err) {
+      setBadge(slide.num, 'error', 'error');
+      document.getElementById(`action-${slide.num}`).textContent = err.message;
+      toast(`Slide ${slide.num}: ${err.message}`, 'error');
+    }
+
+    done++;
+  }
+
+  progressFill.style.width = '100%';
+  progressLabel.textContent = 'Packaging PPTX…';
+  progressFraction.textContent = `${slides.length}/${slides.length}`;
+
+  // Generate and download the modified PPTX
+  try {
+    const pptxBlob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+    const outName  = currentFileName.replace(/\.pptx$/i, '') + '-narrated.pptx';
+    triggerDownload(pptxBlob, outName);
+    progressLabel.textContent = 'All done!';
+    const totalEmbedded = loadProgress().size;
+    toast(`✓ ${outName} downloaded — ${totalEmbedded} audio track${totalEmbedded !== 1 ? 's' : ''} embedded`, 'success');
+  } catch (err) {
+    toast('Failed to package PPTX: ' + err.message, 'error');
+  }
+
+  isGenerating = false;
+  document.getElementById('btnGenerateAll').disabled = false;
+});
+
+/* ── Embed WAV into a slide ── */
+async function embedAudioInSlide(zip, slideNum, wavBytes) {
+  const mediaName  = `slideAudio${slideNum}.wav`;
+  const mediaPath  = `ppt/media/${mediaName}`;
+  const slidePath  = `ppt/slides/slide${slideNum}.xml`;
+  const relsPath   = `ppt/slides/_rels/slide${slideNum}.xml.rels`;
+
+  // 1. Add WAV to zip
+  zip.file(mediaPath, wavBytes);
+
+  // 2. Update relationships — add two entries (audio link + media embed)
+  let relsXml = '';
+  if (zip.files[relsPath]) {
+    relsXml = await zip.files[relsPath].async('string');
+  } else {
+    relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
+  }
+
+  // Find existing max rId
+  const existingIds = [...relsXml.matchAll(/Id="rId(\d+)"/g)].map(m => parseInt(m[1]));
+  const maxId = existingIds.length ? Math.max(...existingIds) : 0;
+  const rIdLink  = `rId${maxId + 1}`;  // audio link relationship
+  const rIdEmbed = `rId${maxId + 2}`;  // media embed relationship
+
+  const audioRel  = `<Relationship Id="${rIdLink}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/audio" Target="../media/${mediaName}"/>`;
+  const mediaRel  = `<Relationship Id="${rIdEmbed}" Type="http://schemas.microsoft.com/office/2007/relationships/media" Target="../media/${mediaName}"/>`;
+
+  relsXml = relsXml.replace('</Relationships>', `${audioRel}${mediaRel}</Relationships>`);
+  zip.file(relsPath, relsXml);
+
+  // 3. Update slide XML — add the audio pic shape + timing
+  let slideXml = await zip.files[slidePath].async('string');
+
+  // Find the highest shape id in the slide
+  const shapeIds = [...slideXml.matchAll(/\bid="(\d+)"/g)].map(m => parseInt(m[1]));
+  const maxShapeId = shapeIds.length ? Math.max(...shapeIds) : 10;
+  const audioShapeId = maxShapeId + 1;
+
+  // The audio pic shape — hidden, positioned off-screen bottom-left (same pattern as example file)
+  // showWhenStopped="0" = Hide During Show
+  // hlinkClick action="ppaction://media" = makes it a media object
+  const audioPicShape = `<p:pic><p:nvPicPr><p:cNvPr id="${audioShapeId}" name="Audio${slideNum}"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:audioFile r:link="${rIdLink}"/><p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="${rIdEmbed}"/></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="${rIdEmbed}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="1" y="1"/><a:ext cx="457200" cy="457200"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+
+  // Timing XML — Start With Previous (nodeType="withEffect"), playFrom(0.0)
+  // showWhenStopped="0" hides the icon during slideshow
+  const timingXml = `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="withEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="indefinite" fill="hold"/><p:tgtEl><p:spTgt spid="${audioShapeId}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq><p:audio><p:cMediaNode vol="80000" showWhenStopped="0"><p:cTn id="7" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="${audioShapeId}"/></p:tgtEl></p:cMediaNode></p:audio></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
+
+  // Insert audio shape before </p:spTree>
+  slideXml = slideXml.replace('</p:spTree>', `${audioPicShape}</p:spTree>`);
+
+  // Replace or insert timing block (remove existing if present)
+  if (slideXml.includes('<p:timing>')) {
+    slideXml = slideXml.replace(/<p:timing>[\s\S]*?<\/p:timing>/, timingXml);
+  } else {
+    slideXml = slideXml.replace('</p:sld>', `${timingXml}</p:sld>`);
+  }
+
+  zip.file(slidePath, slideXml);
+}
+
+/* ── Ensure audio/x-wav is in Content_Types.xml ── */
+function ensureWavContentType(zip) {
+  const ctPath = '[Content_Types].xml';
+  if (!zip.files[ctPath]) return;
+  zip.files[ctPath].async('string').then(xml => {
+    if (!xml.includes('audio/x-wav') && !xml.includes('Extension="wav"')) {
+      xml = xml.replace('</Types>', `<Default Extension="wav" ContentType="audio/x-wav"/></Types>`);
+      zip.file(ctPath, xml);
+    }
+  });
+}
+
+/* ── Clear ── */
+document.getElementById('btnClear').addEventListener('click', () => {
+  slides = [];
+  audioBlobs = {};
+  completedSlides = {};
+  isGenerating = false;
+  currentZip = null;
+  currentFileName = '';
+  document.getElementById('tableArea').innerHTML = '';
+  document.getElementById('controlsBar').style.display = 'none';
+  document.getElementById('progressWrap').classList.remove('show');
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('fileName').textContent = '';
+  fileInput.value = '';
+  document.getElementById('btnGenerateAll').disabled = true;
+});
+
+/* ── Reset Progress ── */
+document.getElementById('btnResetProgress').addEventListener('click', () => {
+  if (!currentFileName) return;
+  if (!confirm(`Reset saved progress for "${currentFileName}"? This will clear the record of which slides are done so all slides regenerate next run.`)) return;
+  clearProgress();
+  completedSlides = {};
+  audioBlobs = {};
+  // Reset all badges back to idle
+  slides.forEach(s => {
+    setBadge(s.num, 'idle', 'idle');
+    document.getElementById(`action-${s.num}`).textContent = '—';
+  });
+  document.getElementById('slideCount').textContent =
+    `${slides.length} slide${slides.length !== 1 ? 's' : ''} with notes`;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressLabel').textContent = 'Generating…';
+  toast('Progress reset — all slides will regenerate on next run', 'info');
+});
+
+/* ── Helpers ── */
+function setBadge(num, type, label) {
+  const el = document.getElementById(`badge-${num}`);
+  if (!el) return;
+  el.className = `badge badge-${type}`;
+  el.innerHTML = type === 'working'
+    ? `<span class="spinner"></span>${label}`
+    : label;
+}
+
+function triggerDownload(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); }, 1000);
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transition = 'opacity 0.3s';
+    setTimeout(() => t.remove(), 350);
+  }, 4000);
+}
+</script>
+</body>
+</html>

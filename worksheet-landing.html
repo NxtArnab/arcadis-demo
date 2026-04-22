@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <title>Arcadis | Worksheet</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --orange: #E8460A; --orange-dark: #CF3D08;
+            --surface: #F7F8FC; --surface-2: #FFFFFF;
+            --border: #E2E6EF; --text: #1A1A2E; --text-2: #6B7280; --text-3: #9CA3AF;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+            --r: 10px; --r-sm: 6px;
+        }
+        body { font-family: Arial, sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+        /* ── HEADER ──────────────────────────────────────────── */
+        .header { background: #fff; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm); }
+        .header-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+        .logo { display: flex; align-items: center; gap: 16px; }
+        .logo img { height: 32px; width: auto; }
+        .logo-divider { width: 1px; height: 28px; background: var(--border); }
+        .logo-title { color: var(--text-2); font-size: 14px; }
+
+        /* ── LAYOUT ──────────────────────────────────────────── */
+        .main { max-width: 1000px; margin: 0 auto; padding: 48px 24px; }
+
+        /* ── WELCOME HERO ────────────────────────────────────── */
+        .hero { text-align: center; margin-bottom: 40px; }
+        .hero-title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+        .hero-sub { font-size: 14px; color: var(--text-2); margin-bottom: 20px; }
+        .welcome-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 8px 20px; font-size: 14px; font-weight: 700; color: var(--orange); box-shadow: var(--shadow-sm); }
+
+        /* ── SECTION LABEL ───────────────────────────────────── */
+        .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-3); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+        /* ── DEPT GRID ───────────────────────────────────────── */
+        .dept-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        @media (max-width: 800px) { .dept-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 500px) { .dept-grid { grid-template-columns: 1fr 1fr; } }
+
+        .dept-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+            box-shadow: var(--shadow-sm);
+            border-top: 4px solid transparent;
+        }
+        .dept-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .dept-card:active { transform: translateY(-1px); }
+
+        .dept-icon { font-size: 36px; margin-bottom: 12px; display: block; }
+        .dept-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .dept-desc { font-size: 11px; color: var(--text-3); line-height: 1.4; }
+
+        /* per-dept accent colours */
+        .card-bim      { border-top-color: #2563EB; } .card-bim .dept-name      { color: #2563EB; }
+        .card-cad      { border-top-color: #16A34A; } .card-cad .dept-name      { color: #16A34A; }
+        .card-csa      { border-top-color: #7C3AED; } .card-csa .dept-name      { color: #7C3AED; }
+        .card-elec     { border-top-color: #D97706; } .card-elec .dept-name     { color: #D97706; }
+        .card-hvac     { border-top-color: #0891B2; } .card-hvac .dept-name     { color: #0891B2; }
+        .card-piping   { border-top-color: #DC2626; } .card-piping .dept-name   { color: #DC2626; }
+        .card-process  { border-top-color: #4F46E5; } .card-process .dept-name  { color: #4F46E5; }
+        .card-pm       { border-top-color: var(--orange); } .card-pm .dept-name  { color: var(--orange); }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header class="header">
+    <div class="header-inner">
+        <div class="logo">
+            <img src="images/Arcadis Logo.JPG" alt="Arcadis"
+                 onerror="this.style.display='none';document.getElementById('logo-fallback').style.display='block'">
+            <span id="logo-fallback" style="display:none;color:var(--orange);font-weight:700;font-size:20px;letter-spacing:1px">ARCADIS</span>
+            <div class="logo-divider"></div>
+            <span class="logo-title">Worksheet</span>
+        </div>
+    </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────────────── -->
+<main class="main">
+
+    <div class="hero">
+        <h1 class="hero-title">Select Your Department</h1>
+        <p class="hero-sub">Choose your department to open your weekly timesheet</p>
+        <div class="welcome-badge">
+            <span>👤</span>
+            <span id="user-display-name">Loading…</span>
+        </div>
+    </div>
+
+    <p class="section-label">Departments</p>
+
+    <div class="dept-grid">
+
+        <div class="dept-card card-bim" onclick="selectDepartment('BIM', 'BM')">
+            <span class="dept-icon">🏗️</span>
+            <div class="dept-name">BIM</div>
+            <div class="dept-desc">Building Information Modeling</div>
+        </div>
+
+        <div class="dept-card card-cad" onclick="selectDepartment('CAD', 'CD')">
+            <span class="dept-icon">📐</span>
+            <div class="dept-name">CAD</div>
+            <div class="dept-desc">Computer-Aided Design</div>
+        </div>
+
+        <div class="dept-card card-csa" onclick="selectDepartment('CSA', 'AA,CV,SR')">
+            <span class="dept-icon">🏢</span>
+            <div class="dept-name">CSA</div>
+            <div class="dept-desc">Civil &amp; Structural</div>
+        </div>
+
+        <div class="dept-card card-elec" onclick="selectDepartment('Elec-Inst', 'EE')">
+            <span class="dept-icon">⚡</span>
+            <div class="dept-name">Elec-Inst</div>
+            <div class="dept-desc">Electrical &amp; Instrumentation</div>
+        </div>
+
+        <div class="dept-card card-hvac" onclick="selectDepartment('HVAC', 'HV')">
+            <span class="dept-icon">❄️</span>
+            <div class="dept-name">HVAC</div>
+            <div class="dept-desc">Heating, Ventilation &amp; AC</div>
+        </div>
+
+        <div class="dept-card card-piping" onclick="selectDepartment('Piping', 'PP')">
+            <span class="dept-icon">🔧</span>
+            <div class="dept-name">Piping</div>
+            <div class="dept-desc">Piping Design</div>
+        </div>
+
+        <div class="dept-card card-process" onclick="selectDepartment('Process', 'PR')">
+            <span class="dept-icon">⚙️</span>
+            <div class="dept-name">Process</div>
+            <div class="dept-desc">Process Engineering</div>
+        </div>
+
+    </div>
+
+</main>
+
+<script>
+    window.onload = () => {
+        const urlParams  = new URLSearchParams(window.location.search);
+        const nameFromUrl = urlParams.get('username')==null?"Karen Devilee":urlParams.get('username');
+        const nameEl     = document.getElementById('user-display-name');
+
+        if (nameFromUrl) {
+            nameEl.textContent = `Welcome, ${nameFromUrl}`;
+            localStorage.setItem('arcadisWorksheetUserCache', nameFromUrl);
+        } else {
+            const cached = localStorage.getItem('arcadisWorksheetUserCache');
+            nameEl.textContent = cached ? `Welcome, ${cached}` : 'Please run VBS Launcher';
+        }
+    };
+
+    function selectDepartment(deptName, deptPrefix) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const username  = urlParams.get('username') || localStorage.getItem('arcadisWorksheetUserCache');
+        if (!username) { alert('Please launch via VBS script to load your username.'); return; }
+        window.location.href = `worksheet-final.html?username=${encodeURIComponent(username)}&dept=${encodeURIComponent(deptName)}&prefix=${encodeURIComponent(deptPrefix)}`;
+    }
+</script>
+</body>
+</html>

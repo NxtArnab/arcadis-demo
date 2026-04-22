@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcadis - Project Dashboards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="dashboards.js"></script>
+    <style>
+        body { background-color: #f7b38d; }
+        .arcadis-orange { color: #e8612a; }
+        .dashboard-table { border-collapse: separate; border-spacing: 0; }
+        .dashboard-table thead th { position: sticky; top: 0; background: linear-gradient(to bottom, #e8612a, #d35520); z-index: 10; }
+        .dashboard-table tbody tr:hover { background-color: rgba(232, 97, 42, 0.1); transform: scale(1.005); transition: all 0.2s ease; }
+        .open-link { background: linear-gradient(to bottom, #16a34a, #15803d); box-shadow: 0 2px 0 #14532d; transition: all 0.2s ease; }
+        .open-link:hover { transform: translateY(-1px); box-shadow: 0 4px 0 #14532d; }
+        .dept-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .dept-PM { background: #3b82f6; color: white; }
+        .dept-Process { background: #8b5cf6; color: white; }
+        .dept-Piping { background: #f59e0b; color: white; }
+        .dept-Elec-Inst { background: #10b981; color: white; } 
+        .dept-CSA { background: #ef4444; color: white; }
+        .dept-HVAC { background: #06b6d4; color: white; }
+        .dept-BIM { background: #ec4899; color: white; }
+        .dept-CAD { background: #6366f1; color: white; }
+    </style>
+</head>
+<body class="p-6 font-sans min-h-screen">
+
+    <div class="max-w-[1600px] mx-auto bg-white/20 p-6 rounded-xl shadow-lg border border-white/30 backdrop-blur-sm">
+        
+        <div class="flex justify-between items-start mb-6">
+            <div class="space-y-2">
+                <h1 class="text-6xl font-black arcadis-orange italic tracking-tighter uppercase">Dashboards</h1>
+                <p class="text-sm font-bold text-orange-600 italic">Project Dashboard Directory</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="worksheet-landing.html" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded text-xs shadow-md transition-all">
+                    🏠 BACK TO HOME PAGE
+                </a>
+                <img src="file://arcadis-nl.local/dfs/ADPS_PJ/Cork/Project%20Worksheet%20Database/00%20Admin/my-intranet-app/images/Arcadis%20Logo.JPG" 
+                     alt="Arcadis" 
+                     class="h-12 bg-white p-2 border border-gray-300 shadow-sm" 
+                     onerror="this.style.display='none'">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-white/40 p-4 rounded-lg border border-orange-400/30">
+            <div>
+                <label class="block text-xs font-black arcadis-orange uppercase mb-2">Search</label>
+                <input type="text" id="search-box" placeholder="Search..." class="w-full border border-orange-400 p-2 rounded text-sm shadow-inner" onkeyup="filterTable()">
+            </div>
+            <div>
+                <label class="block text-xs font-black arcadis-orange uppercase mb-2">Department</label>
+                <select id="dept-filter" onchange="filterTable()" class="w-full border border-orange-400 p-2 rounded text-sm bg-white shadow-sm"><option value="">All Departments</option></select>
+            </div>
+            <div>
+                <label class="block text-xs font-black arcadis-orange uppercase mb-2">Client</label>
+                <select id="client-filter" onchange="filterTable()" class="w-full border border-orange-400 p-2 rounded text-sm bg-white shadow-sm"><option value="">All Clients</option></select>
+            </div>
+            <div>
+                <label class="block text-xs font-black arcadis-orange uppercase mb-2">Project</label>
+                <select id="project-filter" onchange="filterTable()" class="w-full border border-orange-400 p-2 rounded text-sm bg-white shadow-sm"><option value="">All Projects</option></select>
+            </div>
+        </div>
+
+        <div class="mb-4 text-sm font-bold arcadis-orange">
+            Showing <span id="result-count">0</span> of <span id="total-count">0</span> dashboards
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-orange-400/50 bg-white/40 shadow-xl">
+            <table class="dashboard-table w-full text-left text-sm">
+                <thead>
+                    <tr class="text-white text-xs font-black uppercase tracking-widest">
+                        <th class="px-4 py-3 border-b-2 border-orange-600">Department</th>
+                        <th class="px-4 py-3 border-b-2 border-orange-600">Project No</th>
+                        <th class="px-4 py-3 border-b-2 border-orange-600">Client</th>
+                        <th class="px-4 py-3 border-b-2 border-orange-600">Project Name</th>
+                        <th class="px-4 py-3 border-b-2 border-orange-600">File Name</th>
+                        <th class="px-4 py-3 border-b-2 border-orange-600 text-center">Dashboard</th>
+                    </tr>
+                </thead>
+                <tbody id="dashboard-tbody">
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">Loading dashboards...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof dashboardData !== 'undefined') {
+                Papa.parse(dashboardData, {
+                    header: true, delimiter: '|', skipEmptyLines: true,
+                    complete: function(results) {
+                        allData = results.data.map(row => ({
+                            dept: row.Department, projectNo: row.ProjectNo, client: row.Client,
+                            projectName: row.ProjectName, folderPath: row.FolderPath, fileName: row.FileName
+                        }));
+                        populateFilters();
+                        renderTable(allData);
+                    }
+                });
+            }
+        });
+
+        function populateFilters() {
+            const depts = [...new Set(allData.map(d => d.dept))].sort();
+            const cls = [...new Set(allData.map(d => d.client))].sort();
+            const projs = [...new Set(allData.map(d => d.projectNo))].sort();
+            const dS = document.getElementById('dept-filter');
+            const cS = document.getElementById('client-filter');
+            const pS = document.getElementById('project-filter');
+            depts.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; dS.appendChild(o); });
+            cls.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cS.appendChild(o); });
+            projs.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; pS.appendChild(o); });
+            document.getElementById('total-count').textContent = allData.length;
+        }
+
+        function filterTable() {
+            const s = document.getElementById('search-box').value.toLowerCase();
+            const d = document.getElementById('dept-filter').value;
+            const c = document.getElementById('client-filter').value;
+            const p = document.getElementById('project-filter').value;
+            const filtered = allData.filter(r => {
+                const matchesSearch = !s || Object.values(r).some(v => v.toLowerCase().includes(s));
+                return matchesSearch && (!d || r.dept === d) && (!c || r.client === c) && (!p || r.projectNo === p);
+            });
+            renderTable(filtered);
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('dashboard-tbody');
+            tbody.innerHTML = '';
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No dashboards found</td></tr>';
+                document.getElementById('result-count').textContent = 0;
+                return;
+            }
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-200 bg-white/60';
+                const officeLink = `ms-excel:ofe|u|file:${(row.folderPath + row.fileName).replace(/\\/g, '/')}`;
+                tr.innerHTML = `
+                    <td class="px-4 py-3"><span class="dept-badge dept-${row.dept}">${row.dept}</span></td>
+                    <td class="px-4 py-3 font-mono text-xs">${row.projectNo}</td>
+                    <td class="px-4 py-3 font-semibold">${row.client}</td>
+                    <td class="px-4 py-3">${row.projectName}</td>
+                    <td class="px-4 py-3 font-mono text-xs">${row.fileName}</td>
+                    <td class="px-4 py-3 text-center"><a href="${officeLink}" class="open-link inline-block px-4 py-2 text-white font-bold text-xs rounded uppercase tracking-wider">Open Live</a></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            document.getElementById('result-count').textContent = data.length;
+        }
+    </script>
+</body>
+</html>
